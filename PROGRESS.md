@@ -252,8 +252,8 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 
 **Next**
 - Check the Liu et al. 2020 scope (area, months) before changing emissions; if it holds, a burn-completeness or area check on the FINN numbers.
-- Find out why weather-adjusted CO goes against simulated smoke (look at it unadjusted, labelled exploratory, not a new target).
-- Check the weather input itself: GFS forecast wind at each city against wind measured at the same stations (OpenAQ files hold wind_speed and wind_direction for many CPCB stations). Wrong wind direction would explain smoke on the wrong days.
+- Wind check needs a trustworthy reference: airport weather reports (METAR) for Delhi, Chandigarh, Amritsar and Lucknow, e.g. from the Iowa Environmental Mesonet archive (free; terms to read first). Not started: new data source, needs the user's go-ahead.
+- Decide what the map claims while day-to-day timing has no skill (e.g. show season-level smoke and source shares, label daily changes "not reliable here" as now).
 
 **Timing diagnostics (2026-11-18, exploratory, not targets; scratch scripts, not in the repo)**
 - No time shift: scores at offsets of −2..+2 days are no better than at 0 in a consistent way.
@@ -261,6 +261,11 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 - Not the change definition: what-if vs past-seen (used), seen vs past-seen, and run-to-run change all score alike. Their day-to-day sign flips are normal for differences of a persistent series.
 - Biggest misses: Delhi 2024-11-17 (+255 µg/m³ measured, simulated +0.95), Delhi 2025-11-10 (+81 measured, simulated −17, lowest of the season).
 - So the model is stable but puts smoke on different days than the stations see it. Left: weather input (wind), boundary-layer mixing, or fire smoke not driving day-to-day changes in these cities.
+
+**Wind and CO checks (2026-11-26, exploratory)**
+- CPCB station wind (OpenAQ, 2025 only; XKDR has none) cannot judge the GFS wind: speeds mostly < 1 m/s, and typical directions at Delhi stations range from 17° to 342° while GFS says about 305° (north-westerly, the usual Oct–Nov flow). A few stations agree with GFS to 20–35° (e.g. DTU, Vivek Vihar, Lodhi Road; Talkatora in Lucknow), but choosing them for agreeing is circular. Result: inconclusive, no sign of a gross GFS wind error.
+- The weather input has wind at 10 m, 925, 850 and 700 hPa only: a coarse view of the shallow, stable air that carries smoke at night.
+- CO goes against simulated smoke even with no weather step (raw change corr. −0.31 to +0.19, 7 of 8 below zero), so the ventilation removal is not the cause. Not explained; one possibility is that north-westerly air that brings smoke also clears local traffic CO. City-station CO looks like a poor smoke tracer here.
 - Still not done: time one live run.
 - Then Stage 3b.
 
