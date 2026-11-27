@@ -252,7 +252,7 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 
 **Next**
 - Check the Liu et al. 2020 scope (area, months) before changing emissions; if it holds, a burn-completeness or area check on the FINN numbers.
-- Wind check needs a trustworthy reference: airport weather reports (METAR) for Delhi, Chandigarh, Amritsar and Lucknow, e.g. from the Iowa Environmental Mesonet archive (free; terms to read first). Not started: new data source, needs the user's go-ahead.
+- Wind uncertainty: winds are 1–2 m/s and the forecast north–south wind at Delhi is barely right, so one forecast run cannot give the plume path. A wind ensemble (NOAA GEFS, same AWS archive) would show that spread; check SPEC phase first, not built.
 - Decide what the map claims while day-to-day timing has no skill (e.g. show season-level smoke and source shares, label daily changes "not reliable here" as now).
 
 **Timing diagnostics (2026-11-18, exploratory, not targets; scratch scripts, not in the repo)**
@@ -265,6 +265,8 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 **Wind and CO checks (2026-11-26, exploratory)**
 - CPCB station wind (OpenAQ, 2025 only; XKDR has none) cannot judge the GFS wind: speeds mostly < 1 m/s, and typical directions at Delhi stations range from 17° to 342° while GFS says about 305° (north-westerly, the usual Oct–Nov flow). A few stations agree with GFS to 20–35° (e.g. DTU, Vivek Vihar, Lodhi Road; Talkatora in Lucknow), but choosing them for agreeing is circular. Result: inconclusive, no sign of a gross GFS wind error.
 - The weather input has wind at 10 m, 925, 850 and 700 hPa only: a coarse view of the shallow, stable air that carries smoke at night.
+- Airport wind (METAR from the Iowa Environmental Mesonet archive, public domain, credit IEM; Delhi VIDP, Amritsar VIAR, Lucknow VILK; Chandigarh VICG has almost no reports), first 24 h of each run against the GFS 10 m wind used by the hindcasts. Speeds: GFS 1.2–1.9 m/s, airports 1.0–1.8. East–west part matches (rank corr. 0.52–0.91); north–south part does not at Delhi (0.03–0.06), weakly at Amritsar (0.28–0.45), well at Lucknow (0.74). Daily direction within 45°: Delhi 33–59%, Amritsar 41–61%, Lucknow 84%.
+- Split by whether the forecast wind direction was right (both seasons pooled, fireworks days out): Delhi change corr. +0.35 (0.12 to 0.57) on 53 right-wind days vs −0.03 on 60 wrong-wind days (gap p = 0.07, permutation). Lucknow +0.24 vs −0.02 (12 wrong days only, p = 0.47). Amritsar the other way: −0.15 vs +0.46 (p = 0.01), not explained (it sits among the fires, so direction may matter less there). Suggestive for Delhi, not a consistent explanation; three cities tested, so treat one p-value of 0.07 with care.
 - CO goes against simulated smoke even with no weather step (raw change corr. −0.31 to +0.19, 7 of 8 below zero), so the ventilation removal is not the cause. Not explained; one possibility is that north-westerly air that brings smoke also clears local traffic CO. City-station CO looks like a poor smoke tracer here.
 - Still not done: time one live run.
 - Then Stage 3b.
