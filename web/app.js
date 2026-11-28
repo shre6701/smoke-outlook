@@ -1,9 +1,9 @@
 // Smoke Outlook map. Everything simulated is labelled; the what-if is a separate layer.
 /* global maplibregl, deck */
 
-const C = { IN: "#3987e5", PK: "#d95926", disputed: "#199e70", other: "#6b6a64", whatif: "#9085e9" };
-const NAMES = { IN: "India", PK: "Pakistan", disputed: "Disputed area", other: "Other" };
-const ORDER = ["IN", "PK", "disputed", "other"]; // fixed order, never by rank
+const C = { IN: "#3987e5", PK: "#d95926", other: "#6b6a64", whatif: "#9085e9" };
+const NAMES = { IN: "India", PK: "Pakistan", other: "Other" };
+const ORDER = ["IN", "PK", "other"]; // fixed order, never by rank
 const BLUE = ["#0d366b", "#184f95", "#256abf", "#3987e5", "#6da7ec", "#9ec5f4", "#cde2fb"];
 const ORANGE = ["#5a2410", "#8a3716", "#b9491d", "#d95926", "#e98a63", "#f2b29a", "#f8d3c2"];
 const $ = (id) => document.getElementById(id);
@@ -377,18 +377,14 @@ async function start() {
       layers: [
         { id: "bg", type: "background", paint: { "background-color": "#111110" } },
         { id: "land", type: "fill", source: "b", filter: ["==", ["get", "kind"], "country"], paint: { "fill-color": "#242422" } },
-        { id: "disputed", type: "fill", source: "b", filter: ["==", ["get", "kind"], "disputed"], paint: { "fill-color": "#2c2c29" } },
         { id: "regions-line", type: "line", source: "b", filter: ["==", ["get", "kind"], "region"], paint: { "line-color": "#3a3a37", "line-width": 0.6 } },
         { id: "country-line", type: "line", source: "b", filter: ["==", ["get", "kind"], "country"], paint: { "line-color": "#8f8e86", "line-width": 1 } },
-        { id: "disputed-line", type: "line", source: "b", filter: ["==", ["get", "kind"], "disputed"], paint: { "line-color": "#8f8e86", "line-width": 1, "line-dasharray": [2, 2] } },
         { id: "region-name", type: "symbol", source: "b", minzoom: 5.5, filter: ["==", ["get", "kind"], "region"],
           layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 10.5 }, paint: { "text-color": "#8f8e86", "text-halo-color": "#111110", "text-halo-width": 1 } },
-        { id: "disputed-name", type: "symbol", source: "b", minzoom: 4, filter: ["==", ["get", "kind"], "disputed"],
-          layout: { "text-field": ["concat", ["get", "name"], "\n(disputed)"], "text-font": ["Noto Sans Regular"], "text-size": 10 }, paint: { "text-color": "#8f8e86", "text-halo-color": "#111110", "text-halo-width": 1 } },
       ],
     },
   });
-  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "Boundaries: Natural Earth (disputed areas shown as disputed) · Fires: NASA FIRMS · Weather: NOAA GFS · Stations: OpenAQ, CPCB and others" }));
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "Boundaries: Natural Earth, as on Government of India maps (approximate) · Fires: NASA FIRMS · Weather: NOAA GFS · Stations: OpenAQ, CPCB and others" }));
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
   await new Promise((r) => map.on("load", r));
   document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"); // start collapsed

@@ -2,7 +2,7 @@
   color-scheme: dark;
   --surface: #1a1a19; --panel: #232321ee; --line: #3a3a37;
   --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e86;
-  --in: #3987e5; --pk: #d95926; --disputed: #199e70; --other: #6b6a64; --whatif: #9085e9;
+  --in: #3987e5; --pk: #d95926; --other: #6b6a64; --whatif: #9085e9;
   --warning: #fab219;
 }
 * { box-sizing: border-box; }

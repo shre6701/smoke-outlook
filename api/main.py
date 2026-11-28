@@ -469,7 +469,7 @@ def ledger(run_id: int):
                 "the last 3 days, split by Indian state and by neighbouring country with the "
                 "same method. Smoke reaching Indian cities only; smoke leaving India is not "
                 "computed. Shares from abroad cannot be checked against stations there. "
-                "Disputed areas are their own class. Days are UTC days. "
+                "Boundaries as on Government of India maps. Days are UTC days. "
                 "Range = spread across forecast runs.",
         "rows": [
             {"receptor": r[0], "day": r[1].isoformat(), "source": r[2], "state": r[8] or None,

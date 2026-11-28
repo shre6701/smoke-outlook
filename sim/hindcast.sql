@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS hindcast_hourly (
 ALTER TABLE hindcast_hourly ADD COLUMN IF NOT EXISTS vent_m2s real;
 CREATE INDEX IF NOT EXISTS hindcast_hourly_valid_idx ON hindcast_hourly (receptor, valid_at);
 
--- The same, split by where the fires were (country code, 'disputed', 'other').
+-- The same, split by where the fires were (country code or 'other').
 CREATE TABLE IF NOT EXISTS hindcast_source (
     run_id            bigint NOT NULL REFERENCES hindcast_run ON DELETE CASCADE,
     receptor          text NOT NULL,

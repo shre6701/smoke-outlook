@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS sim_cluster (
     PRIMARY KEY (run_id, cluster_id)
 );
 ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS emission_frp_kg double precision;
-ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS country text;  -- ISO code, 'disputed', 'other'
+ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS country text;  -- ISO code or 'other'
 ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS region text;
 
 -- Simulated fire-smoke PM2.5 at a receptor from one fire cluster.

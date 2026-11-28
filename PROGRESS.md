@@ -278,6 +278,11 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 - Still not done: time one live run.
 - Then Stage 3b.
 
+**Boundaries in India's official view (2026-11-28)**
+- Countries from Natural Earth's India point-of-view file; J&K and Ladakh as on Government of India maps; nothing labelled "disputed" (map, ledger, API, report). Places checked: Muzaffarabad → Jammu and Kashmir, Gilgit, Aksai Chin, Siachen → Ladakh, Kalapani → Uttarakhand, Lahore → PK Punjab.
+- Stored hindcast smoke once tagged "disputed" (1.4%) now counts as India; Pakistan shares unchanged.
+- Thin: Natural Earth lines are 1:10m and approximate, not Survey of India data.
+
 ## Later
 - Land-cover mask so non-crop fires (desert, forest) are labelled and get their own emission factors.
 - Gridded population for a real "people reached".

@@ -773,7 +773,7 @@ def report(res: dict) -> str:
         "",
         "For the same 24 hours, the share of an Indian city's simulated fire smoke that comes "
         "from fires in Pakistan (the only neighbouring country inside the v1 domain; the rest "
-        "is from Indian states and disputed areas) is computed twice: by the run of that day "
+        "is mostly from Indian states) is computed twice: by the run of that day "
         "and by the run one day earlier. The difference is a measure of forecast uncertainty "
         "in the ledger. Shares do not depend on the emission scale.",
         "",

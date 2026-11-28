@@ -382,7 +382,7 @@ def test_same_fire_seen_by_two_satellites_is_one_event(testdb):
     assert f.pixels.sum() == 3
 
 
-def test_disputed_areas_are_their_own_class(testdb):
+def test_place_of_uses_country_shapes_and_only_that_countrys_regions(testdb):
     conn = testdb()
     db.ensure_schema(conn)
 
@@ -395,9 +395,9 @@ def test_disputed_areas_are_their_own_class(testdb):
 
     box("country", "A-land", "AA", 70, 26, 75, 34)
     box("country", "B-land", "BB", 75, 26, 80, 34)
-    box("region", "West", "AA", 70, 26, 75, 34)
-    box("region", "East", "BB", 75, 26, 80, 34)
-    box("disputed", "Middle", None, 74, 32, 76, 34)  # overlaps both countries
+    box("region", "West", "AA", 70, 26, 74, 34)
+    box("region", "Edge", "BB", 74, 26, 76, 34)  # another country's region reaching over the border
+    box("region", "East", "BB", 76, 26, 80, 34)
 
     def place(lon, lat):
         return conn.execute(
@@ -405,8 +405,8 @@ def test_disputed_areas_are_their_own_class(testdb):
         ).fetchone()
 
     assert place(72, 30) == ("AA", "West") and place(78, 30) == ("BB", "East")
-    assert place(74.5, 33) == ("disputed", "Middle")  # administered by A, still "disputed"
-    assert place(75.5, 33) == ("disputed", "Middle")  # administered by B, same wording
+    assert place(74.3, 30) == ("AA", "West")  # in A by the country shape; B's region ignored
+    assert place(75.5, 30) == ("BB", "Edge")
     assert place(60, 10) == ("other", None)
 
 

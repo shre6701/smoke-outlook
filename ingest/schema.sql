@@ -108,34 +108,38 @@ CREATE TABLE IF NOT EXISTS gfs_cycle (
     bbox            geometry(Polygon, 4326) NOT NULL
 );
 
--- Natural Earth boundaries (public domain). kind: country | region | disputed.
+-- Natural Earth boundaries (public domain), India's official view. kind: country | region.
 CREATE TABLE IF NOT EXISTS boundary (
     id   serial PRIMARY KEY,
-    kind text NOT NULL CHECK (kind IN ('country', 'region', 'disputed')),
+    kind text NOT NULL,
     name text,
     code text,   -- ISO 3166 alpha-2 of the country (country and region rows)
-    note text,   -- Natural Earth's note for disputed areas
+    note text,
     geom geometry(MultiPolygon, 4326) NOT NULL
 );
+ALTER TABLE boundary DROP CONSTRAINT IF EXISTS boundary_kind_check;
+ALTER TABLE boundary ADD CONSTRAINT boundary_kind_check CHECK (kind IN ('country', 'region')) NOT VALID;
 CREATE INDEX IF NOT EXISTS boundary_geom_idx ON boundary USING gist (geom);
 
--- Where is a point? Disputed areas win over countries, on every side of every border.
--- Returns country = ISO code, 'disputed', or 'other'; region = state/province or the
--- disputed area's Natural Earth name.
+-- Where is a point? country = ISO code or 'other'; region = state/province of that country
+-- (the nearest one within 0.5 degrees when the point falls in a gap between region shapes).
 CREATE OR REPLACE FUNCTION place_of(pt geometry, OUT country text, OUT region text)
 LANGUAGE sql STABLE AS $$
-    SELECT COALESCE(
-               (SELECT 'disputed' FROM boundary b
-                WHERE b.kind = 'disputed' AND ST_Covers(b.geom, pt) LIMIT 1),
-               (SELECT b.code FROM boundary b
-                WHERE b.kind = 'country' AND b.code ~ '^[A-Z]{2}$' AND ST_Covers(b.geom, pt)
-                LIMIT 1),
-               'other'),
+    WITH c AS (
+        SELECT COALESCE(
+            (SELECT b.code FROM boundary b
+             WHERE b.kind = 'country' AND b.code ~ '^[A-Z]{2}$' AND ST_Covers(b.geom, pt)
+             LIMIT 1),
+            'other') AS code
+    )
+    SELECT c.code,
            COALESCE(
                (SELECT b.name FROM boundary b
-                WHERE b.kind = 'disputed' AND ST_Covers(b.geom, pt) LIMIT 1),
+                WHERE b.kind = 'region' AND b.code = c.code AND ST_Covers(b.geom, pt) LIMIT 1),
                (SELECT b.name FROM boundary b
-                WHERE b.kind = 'region' AND ST_Covers(b.geom, pt) LIMIT 1));
+                WHERE b.kind = 'region' AND b.code = c.code AND ST_DWithin(b.geom, pt, 0.5)
+                ORDER BY ST_Distance(b.geom, pt) LIMIT 1))
+    FROM c;
 $$;
 
 -- Natural Earth populated places (public domain): metro population, for weighting by people.
