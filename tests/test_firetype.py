@@ -39,3 +39,28 @@ def test_land_cover_lookup_rows_run_north_to_south(tmp_path):
     lc = landcover.LandCover(p)
     got = lc.at([72.5, 72.5, 60.0], [33.5, 32.5, 33.5])["crop"]
     assert got[0] == 0.8 and got[1] == 0.0 and np.isnan(got[2])
+
+
+def test_emission_factor_follows_the_label_and_stays_crop_without_land_cover(monkeypatch, tmp_path):
+    from sim import constants as c
+    from sim.fires import Fires, emission_area_kg
+
+    p = tmp_path / "lc.npz"
+    crop = np.array([[90, 0]], np.uint8)  # west cell cropland, east cell forest
+    np.savez(p, seen=np.ones((1, 2), bool), west=70.0, north=34.0, cell=1.0,
+             crop=crop, wild=100 - crop, built=np.zeros_like(crop))
+    monkeypatch.setattr(landcover, "PATH", p)
+    night = np.datetime64("2025-10-30T20:00")  # 01:30 IST, not a day fire
+    f = Fires(cluster=np.array([0, 1]), lon=np.array([70.5, 71.5]), lat=np.array([33.5, 33.5]),
+              observed=np.array([night, night]), frp=np.array([5.0, 5.0]),
+              pixels=np.array([1.0, 1.0]))
+    ft.assign(f)
+    assert [k for k, _ in f.labels] == [ft.CROP, ft.WILD]
+    assert f.area_kg[0] == emission_area_kg(1, c.EF_PM25_CENTRAL)
+    assert f.area_kg[1] == emission_area_kg(1, c.EF_PM25_WILD_CENTRAL)
+
+    monkeypatch.setattr(landcover, "PATH", tmp_path / "missing.npz")
+    g = Fires(cluster=np.array([0]), lon=np.array([70.5]), lat=np.array([33.5]),
+              observed=np.array([night]), frp=np.array([5.0]), pixels=np.array([1.0]))
+    ft.assign(g)
+    assert g.area_kg[0] == emission_area_kg(1)  # no land cover: crop factor, label "unknown"

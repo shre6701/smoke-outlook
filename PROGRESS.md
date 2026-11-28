@@ -286,7 +286,8 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 **Stage 3b, step 1 of 2: what burned (2026-11-28)**
 - `ingest/landcover.py`: ESA WorldCover 2021 class shares per ~400 m cell (crop, tree/shrub/grass, built), 39 s to build, 7.9 MB. Checked: rural Barnala and Kaithal 98–99% crop, Rajaji and Corbett 100% tree/shrub/grass, Sambhar Lake and the Thar 0.
 - `sim/firetype.py`: label + basis per cluster, stored in `sim_cluster` by every live run. Today's fires (28 Nov): 72% of fire pixels "likely crop-residue burning", 13% "forest / scrub", 15% "unknown".
-- Step 2 (next): emission factors per type, label on the map / fire panel / targeting table with a crop filter, "industrial (permanent hot spot)" for the dropped static spots, README credit and audience lines, 30-cluster hand-check.
+- Emission factor per type done (crop 7.13, forest / scrub 12.6, unknown 9.87 g/kg; Andreae 2019). Season emission +3–5% in 2024–2025 (88–92% of fire pixels crop); hindcasts not re-run.
+- Step 2 (next): label on the map / fire panel / targeting table with a crop filter, "industrial (permanent hot spot)" for the dropped static spots, README credit and audience lines, 30-cluster hand-check.
 - Bhuvan LULC cross-check waits on a download request by the user (registered account needed).
 
 ## Later

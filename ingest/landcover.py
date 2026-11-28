@@ -76,8 +76,8 @@ def build() -> str:
 class LandCover:
     """Percent crop / wild (tree, shrub, grass) / built per ~400 m cell."""
 
-    def __init__(self, path=PATH):
-        z = np.load(path)
+    def __init__(self, path=None):
+        z = np.load(PATH if path is None else path)
         self.west, self.north, self.cell = float(z["west"]), float(z["north"]), float(z["cell"])
         self.seen = z["seen"]
         self.share = {g: z[g] for g in GROUPS}

@@ -11,6 +11,8 @@ from datetime import datetime
 
 import numpy as np
 
+from sim import constants as c
+
 CROP = "likely crop-residue burning"
 WILD = "forest / scrub"
 INDUSTRIAL = "industrial (permanent hot spot)"
@@ -53,3 +55,37 @@ def cluster_shares(cluster: np.ndarray, pixels: np.ndarray, at: dict, n: int):
         with np.errstate(invalid="ignore", divide="ignore"):
             out[g] = np.where(den > 0, num / den, np.nan)
     return out["crop"], out["wild"]
+
+
+EF = {CROP: c.EF_PM25_CENTRAL, WILD: c.EF_PM25_WILD_CENTRAL, UNKNOWN: c.EF_PM25_UNKNOWN_CENTRAL}
+
+
+def classify(fires):
+    """(crop share, wild share, [(label, basis)]) per cluster; shares nan without land cover."""
+    from datetime import UTC
+
+    from ingest import landcover
+
+    n = fires.n_clusters
+    if landcover.PATH.exists() and n:
+        at = landcover.LandCover().at(fires.lon, fires.lat)
+        crop, wild = cluster_shares(fires.cluster, fires.pixels, at, n)
+    else:
+        crop = wild = np.full(n, np.nan)
+    last = np.full(n, np.datetime64("1970-01-01"), "datetime64[s]")
+    np.maximum.at(last, fires.cluster, fires.observed)
+    out = [label(crop[k], wild[k], last[k].astype(datetime).replace(tzinfo=UTC))
+           for k in range(n)]  # fmt: skip
+    return crop, wild, out
+
+
+def assign(fires):
+    """Set the per-event emission factor from each cluster's label (crop factor if unknown
+    land cover); also keeps the labels on the object for the run to store."""
+    crop, wild, labels = classify(fires)
+    if not labels:
+        return fires
+    per_cluster = np.where(np.isfinite(crop), [EF[k] for k, _ in labels], c.EF_PM25_CENTRAL)
+    fires.ef = per_cluster[fires.cluster]
+    fires.labels, fires.crop_share, fires.wild_share = labels, crop, wild
+    return fires

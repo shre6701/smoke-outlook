@@ -94,15 +94,11 @@ def _num(x: float) -> float | None:
     return None if not np.isfinite(x) else round(float(x), 3)
 
 
-def _land_cover(fires) -> tuple[np.ndarray, np.ndarray]:
-    """Crop and wild pixel share per cluster; nan everywhere if the land-cover file is missing."""
-    from ingest import landcover
-
-    if not landcover.PATH.exists():
-        nan = np.full(fires.n_clusters, np.nan)
-        return nan, nan
-    at = landcover.LandCover().at(fires.lon, fires.lat)
-    return firetype.cluster_shares(fires.cluster, fires.pixels, at, fires.n_clusters)
+def _land_cover(fires):
+    """Crop and wild pixel share and (label, basis) per cluster, as set by fires.load."""
+    if not hasattr(fires, "labels"):
+        return firetype.classify(fires)
+    return fires.crop_share, fires.wild_share, fires.labels
 
 
 def run(conn, now: datetime, n_particles: int = 150_000, max_members: int = 3,
@@ -241,13 +237,13 @@ def run(conn, now: datetime, n_particles: int = 150_000, max_members: int = 3,
          c.EF_PM25_CENTRAL, c.EF_PM25_HIGH, runtime, _rel(path), json.dumps(params), LABEL),
     ).fetchone()[0]  # fmt: skip
     n_rows = 0
-    crop, wild = _land_cover(fires)
+    crop, wild, labels = _land_cover(fires)
     with conn.cursor() as cur:
         for k in range(fires.n_clusters):
             m = fires.cluster == k
             w = fires.frp[m] / fires.frp[m].sum()
             last = fires.observed[m].max().astype(datetime).replace(tzinfo=UTC)
-            kind, basis = firetype.label(crop[k], wild[k], last)
+            kind, basis = labels[k]
             cur.execute(
                 """
                 INSERT INTO sim_cluster (run_id, cluster_id, geom, n_detections, frp_mw,

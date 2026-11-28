@@ -44,6 +44,17 @@ EF_PM25_LOW = 6.26
 EF_PM25_CENTRAL = (6.26 + 8.0) / 2
 EF_PM25_HIGH = 13.4
 
+# ---- PM2.5 emission factor for forest / scrub fires (Stage 3b), g per kg dry matter ----
+# Andreae (2019), Atmos. Chem. Phys. 19, 8523, Table 1: savanna and grassland 6.7 (low),
+# temperate forest 18.5 (high; Himalayan pine and oak); central = their mean. Assumption:
+# north Indian forest and scrub fires sit between the two (surface fires in dry forest,
+# scrub and grass). "unknown" fires get the mean of the crop and forest / scrub centrals.
+# The run-level low / high range stays the crop one: crop fires are most of the emission.
+EF_PM25_WILD_LOW = 6.7
+EF_PM25_WILD_HIGH = 18.5
+EF_PM25_WILD_CENTRAL = (EF_PM25_WILD_LOW + EF_PM25_WILD_HIGH) / 2
+EF_PM25_UNKNOWN_CENTRAL = (EF_PM25_CENTRAL + EF_PM25_WILD_CENTRAL) / 2
+
 # ---- How long smoke is followed ----
 # Assumption: smoke up to 5 days old still counts at a city (was 3-4 days). Fine particles
 # stay in the air for several days when there is no rain, and still post-monsoon spells in

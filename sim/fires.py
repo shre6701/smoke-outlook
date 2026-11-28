@@ -80,6 +80,7 @@ class Fires:
     pixels: np.ndarray  # number of 375 m pixels
     n_detections: int = 0  # raw detections before merging the two satellites
     n_static: int = 0  # detections dropped as permanent hot spots (industry)
+    ef: np.ndarray | None = None  # PM2.5 g/kg per event by fire type; None = crop factor
 
     @property
     def n_clusters(self) -> int:
@@ -100,11 +101,15 @@ class Fires:
 
     @property
     def area_kg(self):
-        return emission_area_kg(self.pixels) * self.factor
+        return emission_area_kg(self.pixels, self._ef) * self.factor
 
     @property
     def frp_kg(self):
-        return emission_frp_kg(self.frp) * self.factor
+        return emission_frp_kg(self.frp, self._ef) * self.factor
+
+    @property
+    def _ef(self):
+        return c.EF_PM25_CENTRAL if self.ef is None else self.ef
 
 
 def _ist_hour(observed: np.ndarray) -> np.ndarray:
@@ -160,12 +165,15 @@ def load(conn, start: datetime, end: datetime) -> Fires:
     rows = conn.execute(SQL, {"start": start, "end": end}).fetchall()
     cols = list(zip(*rows, strict=True)) if rows else [[], [], [], [], [], [], [0], [0]]
     naive = [t.astimezone(UTC).replace(tzinfo=None) for t in cols[3]]  # session may not be UTC
-    return Fires(
+    f = Fires(
         cluster=np.array(cols[0], dtype=np.intp), lon=np.array(cols[1], dtype=float),
         lat=np.array(cols[2], dtype=float), observed=np.array(naive, dtype="datetime64[s]"),
         frp=np.array(cols[4], dtype=float), pixels=np.array(cols[5], dtype=float),
         n_detections=int(cols[6][0]), n_static=int(cols[7][0]),
     )  # fmt: skip
+    from sim import firetype  # land cover is optional: crop factor everywhere without it
+
+    return firetype.assign(f)
 
 
 def assume_future(fires: Fires, t0: np.datetime64, now_s: float, t_end_s: float,
@@ -195,6 +203,7 @@ def assume_future(fires: Fires, t0: np.datetime64, now_s: float, t_end_s: float,
         cluster=fires.cluster[index] + fires.n_clusters, lon=fires.lon[index],
         lat=fires.lat[index], observed=t0 + when.astype("timedelta64[s]"),
         frp=fires.frp[index] * weight, pixels=fires.pixels[index] * weight,
+        ef=None if fires.ef is None else fires.ef[index],
     )  # fmt: skip
 
 
@@ -204,6 +213,8 @@ def combine(a: Fires, b: Fires) -> Fires:
         lat=np.concatenate([a.lat, b.lat]), observed=np.concatenate([a.observed, b.observed]),
         frp=np.concatenate([a.frp, b.frp]), pixels=np.concatenate([a.pixels, b.pixels]),
         n_detections=a.n_detections, n_static=a.n_static,
+        ef=None if a.ef is None and b.ef is None else np.concatenate([a._ef * np.ones(len(a.frp)),
+                                                                      b._ef * np.ones(len(b.frp))]),
     )  # fmt: skip
 
 
