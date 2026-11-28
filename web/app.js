@@ -128,10 +128,22 @@ function particleLayers() {
     mk("p-what", out.what, [144, 133, 233, 190], 2.2)];
 }
 
+// Permanent hot spots (kilns, steel works, flares): not simulated, shown as small grey dots.
+function hotLayer() {
+  const h = S.hot;
+  if (!h || !h.lon.length) return [];
+  S.hotRows ??= h.lon.map((lon, i) => ({ lon, lat: h.lat[i] }));
+  return [new deck.ScatterplotLayer({
+    id: "hotspots", data: S.hotRows, getPosition: (d) => [d.lon, d.lat], getRadius: 2.5, radiusUnits: "pixels",
+    getFillColor: [143, 142, 134, 200], stroked: true, getLineColor: [17, 17, 16, 255], lineWidthUnits: "pixels", getLineWidth: 1, pickable: true,
+    onHover: ({ object, x, y }) => tip(object && `${esc(h.label)}<br><span class="fine">${esc(h.note)}</span>`, x, y),
+  })];
+}
+
 function fireLayer() {
   const f = S.fires;
   if (!f) return [];
-  S.fireRows ??= f.id.map((id, i) => ({ id, lon: f.lon[i], lat: f.lat[i], frp: f.frp_mw[i], events: f.events[i], country: f.country[i], region: f.region[i] }));
+  S.fireRows ??= f.id.map((id, i) => ({ id, lon: f.lon[i], lat: f.lat[i], frp: f.frp_mw[i], events: f.events[i], country: f.country[i], region: f.region[i], type: f.fire_type?.[i] }));
   const rows = S.fireRows;
   return [new deck.ScatterplotLayer({
     id: "fires", data: rows, getPosition: (d) => [d.lon, d.lat], getRadius: (d) => 2 + Math.sqrt(d.frp) * 0.35,
@@ -139,7 +151,7 @@ function fireLayer() {
     stroked: false, pickable: true,
     updateTriggers: { getFillColor: S.selected },
     onClick: ({ object }) => object && showCluster(object.id),
-    onHover: ({ object, x, y }) => tip(object && `Fire cluster, ${esc(object.region ?? "")} (${esc(NAMES[object.country] ?? object.country)})<br>${object.frp} MW · ${object.events} fires seen`, x, y),
+    onHover: ({ object, x, y }) => tip(object && `Fire cluster, ${esc(object.region ?? "")} (${esc(NAMES[object.country] ?? object.country)})<br>${esc(object.type ?? "type not known")}<br>${object.frp} MW · ${object.events} fires seen`, x, y),
   })];
 }
 
@@ -209,7 +221,7 @@ function render() {
   }
   drawRasters(false);
   overlay.setProps({ layers: [
-    ...(S.show.fires ? fireLayer() : []), ...(S.show.particles ? particleLayers() : []), ...windLayer(dt),
+    ...(S.show.fires ? [...fireLayer(), ...hotLayer()] : []), ...(S.show.particles ? particleLayers() : []), ...windLayer(dt),
     ...(S.show.stations ? stationLayer() : []), ...cityLayer(),
   ] });
   if (S.playing || S.show.wind) requestAnimationFrame(render);
@@ -241,14 +253,16 @@ const skillTable = (k) => !k ? "" : `<h2>How well it did in past seasons</h2>
     <p class="fine">One run per day, 1 Oct – 30 Nov, using only data published before each run. Rise match: rank correlation of simulated and measured day-to-day change (1 = perfect, 0 = none). Spike score: how well a simulated rise picks out the biggest measured rises (1 = perfect, 0.5 = coin toss); CAMS = the same score for the Copernicus forecast of total PM2.5. Stations measure all pollution; the model has fire smoke only. Amounts are not validated.</p>`;
 const range = (lo, hi) => `<span class="fine">${pct(lo)}–${pct(hi)}</span>`;
 
-async function loadTargeting() {
-  const t = await json(`targeting/${S.meta.run_id}`);
+async function loadTargeting(cropOnly = false) {
+  const t = await json(`targeting/${S.meta.run_id}${cropOnly ? "?crop_only=true" : ""}`);
   $("tab-target").innerHTML = `<h3>Fires that matter most, next ${t.hours} h</h3>
     <p class="fine"><span class="badge">${esc(t.label)}</span> ${esc(t.note)}</p>
-    <table><thead><tr><th>#</th><th>Fire cluster</th><th class="num">Power</th><th class="num">Share (range)</th><th>Most affected</th></tr></thead><tbody>
-    ${t.rows.map((r) => `<tr class="click" data-id="${r.id}" data-lon="${r.lon}" data-lat="${r.lat}"><td>${r.rank}</td><td>${place(r)}</td>
+    <label class="fine"><input type="checkbox" id="crop-only" ${cropOnly ? "checked" : ""}> Only likely crop-residue burning</label>
+    <table><thead><tr><th>#</th><th>Fire cluster</th><th>What burned</th><th class="num">Power</th><th class="num">Share (range)</th><th>Most affected</th></tr></thead><tbody>
+    ${t.rows.map((r) => `<tr class="click" data-id="${r.id}" data-lon="${r.lon}" data-lat="${r.lat}"><td>${r.rank}</td><td>${place(r)}</td><td>${esc(r.fire_type ?? "not known")}</td>
       <td class="num">${Math.round(r.frp_mw)} MW</td><td class="num">${pct(r.share)} ${range(r.share_min, r.share_max)}</td><td>${esc(r.most_affected)}</td></tr>`).join("")}
     </tbody></table>`;
+  $("crop-only").onchange = (e) => loadTargeting(e.target.checked);
   for (const tr of $("tab-target").querySelectorAll("tr.click")) {
     tr.onclick = () => { map.flyTo({ center: [+tr.dataset.lon, +tr.dataset.lat], zoom: 7.5 }); showCluster(+tr.dataset.id); };
   }
@@ -344,11 +358,12 @@ async function showCluster(id) {
   const c = await json(`cluster/${S.meta.run_id}/${id}`);
   $("tab-detail").innerHTML = `<h3>Fire cluster — ${esc(c.region ?? "")}, ${esc(NAMES[c.country] ?? c.country)}</h3>
     <p><span class="badge">${esc(c.label)}</span></p>
-    <dl class="kv"><dt>Fires seen</dt><dd>${c.events} (last ${c.last_seen.slice(5, 16).replace("T", " ")} UTC)</dd>
+    <dl class="kv"><dt>What burned</dt><dd><b>${esc(c.fire_type ?? "not known")}</b><br><span class="fine">${esc(c.fire_type_basis ?? "")}</span></dd>
+      <dt>Fires seen</dt><dd>${c.events} (last ${c.last_seen.slice(5, 16).replace("T", " ")} UTC)</dd>
       <dt>Fire power</dt><dd>${c.frp_mw} MW</dd>
       <dt>PM2.5 emitted</dt><dd>${c.emission_t.central} t (range ${c.emission_t.low}–${c.emission_t.high} t)</dd>
       <dt>People reached</dt><dd><b>${(c.people_reached / 1e6).toFixed(1)} million</b></dd></dl>
-    <p class="fine">${esc(c.people_note)}</p>
+    <p class="fine">${esc(c.people_note)} ${esc(c.fire_type_note ?? "")}</p>
     <h2>Where its smoke goes</h2>
     ${c.cities.length ? `<table><thead><tr><th>City</th><th class="num">Share of city's fire smoke</th><th class="num">Peak</th><th>Peak time (UTC)</th></tr></thead><tbody>
       ${c.cities.map((x) => `<tr><td>${esc(x.receptor)}</td><td class="num">${(x.share_of_city_fire_smoke * 100).toFixed(1)}%</td><td class="num">${x.peak_ugm3} µg/m³</td><td>${x.peak_at.slice(5, 16).replace("T", " ")}</td></tr>`).join("")}</tbody></table>`
@@ -384,7 +399,7 @@ async function start() {
       ],
     },
   });
-  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "Boundaries: Natural Earth, as on Government of India maps (approximate) · Fires: NASA FIRMS · Weather: NOAA GFS · Stations: OpenAQ, CPCB and others" }));
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "Boundaries: Natural Earth, as on Government of India maps (approximate) · Land cover: ESA WorldCover 2021 (CC BY 4.0) · Fires: NASA FIRMS · Weather: NOAA GFS · Stations: OpenAQ, CPCB and others" }));
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
   await new Promise((r) => map.on("load", r));
   document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"); // start collapsed
@@ -400,7 +415,7 @@ async function start() {
   map.addControl(overlay);
 
   // Data: small things first, then the big arrays.
-  [S.fires, S.stations] = await Promise.all([json(`fires/${m.run_id}`), json("stations")]);
+  [S.fires, S.stations, S.hot] = await Promise.all([json(`fires/${m.run_id}`), json("stations"), json(`hotspots/${m.run_id}`).catch(() => null)]);
   clock(); redraw(); loadTargeting(); loadLedger();
   bin(`field/${m.run_id}/pm25.bin`).then((b) => { S.field = new Uint8Array(b); drawRasters(true); redraw(); });
   bin(`tracks/${m.run_id}.bin`).then((b) => { S.tracks = b; redraw(); });

@@ -287,7 +287,9 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 - `ingest/landcover.py`: ESA WorldCover 2021 class shares per ~400 m cell (crop, tree/shrub/grass, built), 39 s to build, 7.9 MB. Checked: rural Barnala and Kaithal 98–99% crop, Rajaji and Corbett 100% tree/shrub/grass, Sambhar Lake and the Thar 0.
 - `sim/firetype.py`: label + basis per cluster, stored in `sim_cluster` by every live run. Today's fires (28 Nov): 72% of fire pixels "likely crop-residue burning", 13% "forest / scrub", 15% "unknown".
 - Emission factor per type done (crop 7.13, forest / scrub 12.6, unknown 9.87 g/kg; Andreae 2019). Season emission +3–5% in 2024–2025 (88–92% of fire pixels crop); hindcasts not re-run.
-- Step 2 (next): label on the map / fire panel / targeting table with a crop filter, "industrial (permanent hot spot)" for the dropped static spots, README credit and audience lines, 30-cluster hand-check.
+- Step 2 done: label and basis in the fire panel, map tooltip and targeting table (with a "crop fires only" filter, `?crop_only=true`); permanent hot spots shown as grey dots labelled "industrial (permanent hot spot)" (`/api/hotspots/{run}`); README credit and one line per audience per product.
+- Hand-check, 30 clusters judged blind from Sentinel-2 imagery (my visual call, not ground truth): agree on 22 of 30 (73%). Crop label 9 of 10, unknown 7 of 10, forest / scrub 6 of 10. Misses: terraced or dry hill fields that WorldCover calls grass/shrub (labelled forest / scrub; 3 of 4 in Pakistan's hills), and town edges or bare fields near the 50% line.
+- Thin: live runs keep only 4 days of fires, so the 10-of-45-days hot-spot rule finds nothing live (0 today); it works in hindcasts (48 days of history). Grass and fallow terraces counted as "wild" push some hill farmland to forest / scrub. Bhuvan cross-check not done.
 - Bhuvan LULC cross-check waits on a download request by the user (registered account needed).
 
 ## Later

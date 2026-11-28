@@ -25,6 +25,20 @@ uv run uvicorn api.main:app --port 8000    # then open http://localhost:8000
 
 Everything shown is simulated. Each city carries its result from the validation below (currently "not reliable here" for all four). Absolute smoke values are known to be too low.
 
+### What burned (Stage 3b)
+
+```bash
+uv run python -m ingest.landcover    # once: ESA WorldCover 2021 class shares, ~40 s, 8 MB
+```
+
+Each fire cluster is labelled from the ground it was seen on and the season: "likely crop-residue burning" (most fire pixels on cropland, 15 Sep–15 Dec or Apr–May), "forest / scrub", "industrial (permanent hot spot)" (same spot on 10+ of 45 days; not simulated) or "unknown". The basis is shown with every label. A satellite shows what burned, not who lit it or why, so no fire is called deliberate and no person or farm is named. Crop fires use crop emission factors; forest / scrub fires use forest and grassland ones (Andreae 2019). Land cover: ESA WorldCover 10 m 2021 v200, © ESA WorldCover project / contains modified Copernicus Sentinel data (2021), CC BY 4.0.
+
+Who each part is for:
+- **Smoke map** — residents: where fire smoke is heading over the next 3 days. Businesses: plan outdoor work and deliveries around smoky hours. Officials: see which areas the plume is expected to cross.
+- **Fire panel** — residents: what kind of fire it is and where its smoke goes. Businesses: whether a nearby fire is likely to affect their site. Officials: the label's basis, emission range and people reached.
+- **Targeting table** (filter: crop fires only) — residents: which fires matter most for their city. Businesses: which fires to watch for supply routes and sites. Officials: the ranked list for field teams, by the same rule on both sides of every border.
+- **Smoke source ledger** — residents: how much of their city's fire smoke comes from each Indian state and each neighbouring country. Businesses: background for planning, not for blame. Officials: shares with ranges for coordination between states.
+
 ## Validation (Stage 3)
 
 The 2024 and 2025 burning seasons (1 Oct – 30 Nov) were replayed one day at a time, 122 runs, each using only the weather forecast and fires that had been published before the run. Full tables: [`docs/validation.md`](docs/validation.md).
@@ -75,7 +89,7 @@ uv run python -m ingest.status   # rows, newest timestamp, STALE flags per sourc
 
 The first ingest downloads about 3 GB of weather (10 min); later runs take seconds unless a new cycle is out.
 
-Then the simulation (Stage 2, about 3.5 min):
+Then the simulation (Stage 2; 6.4 min measured on 28 Nov 2026 with 5-day smoke):
 
 ```bash
 uv run python -m sim.run         # 72 h smoke forecast: grid + cluster-to-city contribution table

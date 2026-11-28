@@ -1,0 +1,31 @@
+n,run_id,cluster_id,lon,lat,country,model_label,model_basis,visual_label,agree
+1,2,156,70.1846,28.3742,PK,unknown,"0% of fire pixels on cropland, 0% on tree/shrub/grass; no land cover is a majority",unknown,True
+2,2,672,80.985,27.3522,IN,likely crop-residue burning,"78% of fire pixels on cropland, 19% on tree/shrub/grass; 27 Nov is in a residue-burning season",likely crop-residue burning,True
+3,2,325,77.2785,28.2813,IN,likely crop-residue burning,"52% of fire pixels on cropland, 6% on tree/shrub/grass; 25 Nov is in a residue-burning season",unknown,False
+4,2,470,79.9525,28.1443,IN,likely crop-residue burning,"95% of fire pixels on cropland, 4% on tree/shrub/grass; 27 Nov is in a residue-burning season",likely crop-residue burning,True
+5,2,865,71.8556,27.4019,IN,unknown,"19% of fire pixels on cropland, 3% on tree/shrub/grass; no land cover is a majority",likely crop-residue burning,False
+6,2,369,72.864,33.8464,PK,unknown,"15% of fire pixels on cropland, 10% on tree/shrub/grass; no land cover is a majority",forest / scrub,False
+7,2,694,79.428,28.4034,IN,unknown,"1% of fire pixels on cropland, 47% on tree/shrub/grass; no land cover is a majority",unknown,True
+8,2,636,79.6065,27.6418,IN,likely crop-residue burning,"74% of fire pixels on cropland, 12% on tree/shrub/grass; 26 Nov is in a residue-burning season",likely crop-residue burning,True
+9,2,410,81.198,26.0333,IN,likely crop-residue burning,"83% of fire pixels on cropland, 15% on tree/shrub/grass; 28 Nov is in a residue-burning season",likely crop-residue burning,True
+10,2,110,76.2591,32.943,IN,forest / scrub,"0% of fire pixels on cropland, 97% on tree/shrub/grass",forest / scrub,True
+11,2,297,72.886,33.2769,PK,unknown,"37% of fire pixels on cropland, 43% on tree/shrub/grass; no land cover is a majority",forest / scrub,False
+12,2,873,73.0625,28.0236,IN,unknown,"4% of fire pixels on cropland, 13% on tree/shrub/grass; no land cover is a majority",unknown,True
+13,2,366,72.1389,32.3801,PK,unknown,"11% of fire pixels on cropland, 12% on tree/shrub/grass; no land cover is a majority",unknown,True
+14,2,408,74.5019,32.7062,PK,unknown,"34% of fire pixels on cropland, 1% on tree/shrub/grass; no land cover is a majority",unknown,True
+15,2,930,70.0448,31.7312,PK,forest / scrub,"0% of fire pixels on cropland, 51% on tree/shrub/grass",unknown,False
+16,2,945,72.4639,33.3094,PK,forest / scrub,"8% of fire pixels on cropland, 92% on tree/shrub/grass",forest / scrub,True
+17,2,45,78.1282,28.8547,IN,likely crop-residue burning,"99% of fire pixels on cropland, 1% on tree/shrub/grass; 25 Nov is in a residue-burning season",likely crop-residue burning,True
+18,2,500,70.8524,29.0509,PK,likely crop-residue burning,"94% of fire pixels on cropland, 6% on tree/shrub/grass; 26 Nov is in a residue-burning season",likely crop-residue burning,True
+19,2,219,70.5666,30.4428,PK,unknown,"30% of fire pixels on cropland, 2% on tree/shrub/grass; no land cover is a majority",unknown,True
+20,2,541,75.4054,30.8655,IN,likely crop-residue burning,"100% of fire pixels on cropland, 0% on tree/shrub/grass; 26 Nov is in a residue-burning season",likely crop-residue burning,True
+21,2,614,74.6261,31.306,IN,likely crop-residue burning,"99% of fire pixels on cropland, 0% on tree/shrub/grass; 26 Nov is in a residue-burning season",likely crop-residue burning,True
+22,2,320,77.1778,31.8767,IN,forest / scrub,"0% of fire pixels on cropland, 100% on tree/shrub/grass",forest / scrub,True
+23,2,561,72.5291,32.1581,PK,forest / scrub,"35% of fire pixels on cropland, 64% on tree/shrub/grass",likely crop-residue burning,False
+24,2,162,80.297,28.5271,IN,forest / scrub,"28% of fire pixels on cropland, 72% on tree/shrub/grass",forest / scrub,True
+25,2,739,72.7429,32.7639,PK,forest / scrub,"0% of fire pixels on cropland, 72% on tree/shrub/grass",forest / scrub,True
+26,2,524,77.4767,29.7866,IN,likely crop-residue burning,"72% of fire pixels on cropland, 28% on tree/shrub/grass; 26 Nov is in a residue-burning season",likely crop-residue burning,True
+27,2,353,72.7119,33.6893,PK,unknown,"1% of fire pixels on cropland, 4% on tree/shrub/grass; no land cover is a majority",unknown,True
+28,2,631,71.9379,33.407,PK,forest / scrub,"18% of fire pixels on cropland, 56% on tree/shrub/grass",unknown,False
+29,2,625,75.1251,33.0994,IN,forest / scrub,"0% of fire pixels on cropland, 100% on tree/shrub/grass",forest / scrub,True
+30,2,289,72.3389,32.7201,PK,forest / scrub,"28% of fire pixels on cropland, 69% on tree/shrub/grass",likely crop-residue burning,False

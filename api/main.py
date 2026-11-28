@@ -16,6 +16,8 @@ from fastapi.staticfiles import StaticFiles
 
 from ingest import config, db
 from ingest.config import STALE_HOURS
+from sim import fires as fires_mod
+from sim import firetype
 from sim.run import AGREE, WHATIF_LABEL
 
 app = FastAPI(title="Smoke & GRAP Outlook", docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -299,17 +301,35 @@ def fires(run_id: int):
         rows = conn.execute(
             "SELECT cluster_id, round(ST_X(geom)::numeric, 3), round(ST_Y(geom)::numeric, 3), "
             "round(frp_mw::numeric, 1), n_detections, round((emission_kg / 1000)::numeric, 2), "
-            "country, region, first_observed, last_observed "
+            "country, region, first_observed, last_observed, fire_type "
             "FROM sim_cluster WHERE run_id = %s ORDER BY cluster_id",
             (run_id,),
         ).fetchall()
-    cols = list(zip(*rows, strict=True)) if rows else [[]] * 10
+    cols = list(zip(*rows, strict=True)) if rows else [[]] * 11
     keys = ["id", "lon", "lat", "frp_mw", "events", "emission_t", "country", "region"]
     out = {k: [float(x) if hasattr(x, "as_tuple") else x for x in c]
            for k, c in zip(keys, cols[:8], strict=True)}  # fmt: skip
     out["first_seen"] = [iso(t) for t in cols[8]]
     out["last_seen"] = [iso(t) for t in cols[9]]
+    out["fire_type"] = list(cols[10])
     return out
+
+
+@app.get("/api/hotspots/{run_id}")
+def hotspots(run_id: int):
+    """Permanent hot spots (seen on 10+ of the last 45 days at one ~1 km spot) at run time:
+    left out of the simulation, shown as "industrial (permanent hot spot)"."""
+    with db.connect() as conn:
+        run = run_row(conn, run_id)
+        rows = conn.execute(
+            f"WITH {fires_mod.STATIC_CTE} SELECT x, y FROM static ORDER BY x, y",
+            {"end": run["started_at"]},
+        ).fetchall()
+    return {"label": firetype.INDUSTRIAL,
+            "note": f"Hot spots seen at the same ~1 km spot on {fires_mod.STATIC_DAYS} or more "
+                    f"of the last {fires_mod.STATIC_WINDOW_DAYS} days (kilns, steel works, "
+                    "flares). Not field fires; not simulated.",
+            "lon": [r[0] for r in rows], "lat": [r[1] for r in rows]}  # fmt: skip
 
 
 @app.get("/api/stations")
@@ -486,7 +506,7 @@ def ledger(run_id: int):
 
 
 @app.get("/api/targeting/{run_id}")
-def targeting(run_id: int, hours: int = 48, limit: int = 20):
+def targeting(run_id: int, hours: int = 48, limit: int = 20, crop_only: bool = False):
     """Fire clusters burning now, ranked by simulated population-weighted exposure over the
     next `hours` hours at the tracked Indian cities. Observed fires only; fires in India and
     abroad are ranked by the same rule."""
@@ -510,21 +530,23 @@ def targeting(run_id: int, hours: int = 48, limit: int = 20):
             )
             SELECT c.cluster_id, c.country, c.region, round(ST_X(c.geom)::numeric, 3),
                    round(ST_Y(c.geom)::numeric, 3), c.frp_mw, c.n_detections, c.last_observed,
+                   c.fire_type,
                    max(sh.share) FILTER (WHERE sh.member = %(m0)s) AS share,
                    min(sh.share), max(sh.share), count(*),
                    max(sh.top_receptor) FILTER (WHERE sh.member = %(m0)s),
                    max(sh.exposure) FILTER (WHERE sh.member = %(m0)s)
             FROM sh JOIN sim_cluster c ON c.run_id = %(run)s AND c.cluster_id = sh.cluster_id
-            GROUP BY 1, 2, 3, 4, 5, 6, 7, 8
+            WHERE NOT %(crop_only)s OR c.fire_type = %(crop)s
+            GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9
             ORDER BY share DESC NULLS LAST LIMIT %(limit)s
             """,
             {"run": run_id, "start": run["started_at"], "m0": run["members"][0],
              "end": run["started_at"] + timedelta(hours=hours), "limit": limit,
-             "cities": list(config.RECEPTORS)},
+             "cities": list(config.RECEPTORS), "crop_only": crop_only, "crop": firetype.CROP},
         ).fetchall()  # fmt: skip
     n_members = len(run["members"])
     return {
-        "label": run["label"], "hours": hours,
+        "label": run["label"], "hours": hours, "crop_only": crop_only,
         "note": "Ranked by simulated fire smoke x city population at the tracked Indian "
                 f"cities ({', '.join(config.RECEPTORS)}). Fires in India and abroad are ranked "
                 "by the same rule. Shares are of that total. "
@@ -532,10 +554,10 @@ def targeting(run_id: int, hours: int = 48, limit: int = 20):
         "rows": [
             {"rank": i + 1, "id": r[0], "country": r[1], "region": r[2], "lon": float(r[3]),
              "lat": float(r[4]), "frp_mw": round(r[5], 1), "events": r[6],
-             "last_seen": iso(r[7]), "share": round(r[8] or 0, 4),
-             "share_min": round(r[9], 4) if r[11] == n_members else 0.0,
-             "share_max": round(r[10], 4), "most_affected": r[12],
-             "exposure_person_ugm3_h": round(r[13] or 0)}
+             "last_seen": iso(r[7]), "fire_type": r[8], "share": round(r[9] or 0, 4),
+             "share_min": round(r[10], 4) if r[12] == n_members else 0.0,
+             "share_max": round(r[11], 4), "most_affected": r[13],
+             "exposure_person_ugm3_h": round(r[14] or 0)}
             for i, r in enumerate(rows)
         ],
     }  # fmt: skip
@@ -548,8 +570,8 @@ def cluster(run_id: int, cluster_id: int):
         run = run_row(conn, run_id)
         c = conn.execute(
             "SELECT country, region, ST_X(geom), ST_Y(geom), frp_mw, n_detections, emission_kg, "
-            "emission_frp_kg, first_observed, last_observed FROM sim_cluster "
-            "WHERE run_id = %s AND cluster_id = %s",
+            "emission_frp_kg, first_observed, last_observed, fire_type, fire_type_basis, "
+            "crop_share, wild_share FROM sim_cluster WHERE run_id = %s AND cluster_id = %s",
             (run_id, cluster_id),
         ).fetchone()
         if not c:
@@ -585,6 +607,9 @@ def cluster(run_id: int, cluster_id: int):
                        "low": round((c[7] or 0) * run["ef_low"] / run["ef_central"] / 1000, 2),
                        "high": round(c[6] * run["ef_high"] / run["ef_central"] / 1000, 2)},
         "first_seen": iso(c[8]), "last_seen": iso(c[9]),
+        "fire_type": c[10], "fire_type_basis": c[11], "crop_share": c[12], "wild_share": c[13],
+        "fire_type_note": "What the ground is where the fire was seen (ESA WorldCover 2021) and "
+                          "the season. A satellite shows what burned, not who lit it or why.",
         "cities": cities,
         "people_reached": sum(x["population"] or 0 for x in reached),
         "people_note": "Population of the tracked cities where this cluster gives at least 1% "
