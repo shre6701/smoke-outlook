@@ -283,6 +283,12 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 - Stored hindcast smoke once tagged "disputed" (1.4%) now counts as India; Pakistan shares unchanged.
 - Thin: Natural Earth lines are 1:10m and approximate, not Survey of India data.
 
+**Stage 3b, step 1 of 2: what burned (2026-11-28)**
+- `ingest/landcover.py`: ESA WorldCover 2021 class shares per ~400 m cell (crop, tree/shrub/grass, built), 39 s to build, 7.9 MB. Checked: rural Barnala and Kaithal 98–99% crop, Rajaji and Corbett 100% tree/shrub/grass, Sambhar Lake and the Thar 0.
+- `sim/firetype.py`: label + basis per cluster, stored in `sim_cluster` by every live run. Today's fires (28 Nov): 72% of fire pixels "likely crop-residue burning", 13% "forest / scrub", 15% "unknown".
+- Step 2 (next): emission factors per type, label on the map / fire panel / targeting table with a crop filter, "industrial (permanent hot spot)" for the dropped static spots, README credit and audience lines, 30-cluster hand-check.
+- Bhuvan LULC cross-check waits on a download request by the user (registered account needed).
+
 ## Later
 - Land-cover mask so non-crop fires (desert, forest) are labelled and get their own emission factors.
 - Gridded population for a real "people reached".

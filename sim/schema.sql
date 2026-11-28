@@ -38,6 +38,11 @@ CREATE TABLE IF NOT EXISTS sim_cluster (
 ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS emission_frp_kg double precision;
 ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS country text;  -- ISO code or 'other'
 ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS region text;
+-- What burned (sim/firetype.py): pixel shares on cropland and tree/shrub/grass, label, basis.
+ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS crop_share real;
+ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS wild_share real;
+ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS fire_type text;
+ALTER TABLE sim_cluster ADD COLUMN IF NOT EXISTS fire_type_basis text;
 
 -- Simulated fire-smoke PM2.5 at a receptor from one fire cluster.
 CREATE TABLE IF NOT EXISTS sim_contribution (

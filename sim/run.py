@@ -16,6 +16,7 @@ import numpy as np
 from ingest import config, db
 from sim import constants as c
 from sim import fires as fires_mod
+from sim import firetype
 from sim.engine import Grid, Params, Receptor, make_particles, run_backward, run_forward
 from sim.met import from_netcdf
 
@@ -87,6 +88,21 @@ def cycles(conn, now: datetime) -> list[tuple[datetime, Path, bool]]:
 
 def _rel(path: Path) -> str:
     return str(path.relative_to(config.ROOT)) if path.is_relative_to(config.ROOT) else str(path)
+
+
+def _num(x: float) -> float | None:
+    return None if not np.isfinite(x) else round(float(x), 3)
+
+
+def _land_cover(fires) -> tuple[np.ndarray, np.ndarray]:
+    """Crop and wild pixel share per cluster; nan everywhere if the land-cover file is missing."""
+    from ingest import landcover
+
+    if not landcover.PATH.exists():
+        nan = np.full(fires.n_clusters, np.nan)
+        return nan, nan
+    at = landcover.LandCover().at(fires.lon, fires.lat)
+    return firetype.cluster_shares(fires.cluster, fires.pixels, at, fires.n_clusters)
 
 
 def run(conn, now: datetime, n_particles: int = 150_000, max_members: int = 3,
@@ -225,22 +241,26 @@ def run(conn, now: datetime, n_particles: int = 150_000, max_members: int = 3,
          c.EF_PM25_CENTRAL, c.EF_PM25_HIGH, runtime, _rel(path), json.dumps(params), LABEL),
     ).fetchone()[0]  # fmt: skip
     n_rows = 0
+    crop, wild = _land_cover(fires)
     with conn.cursor() as cur:
         for k in range(fires.n_clusters):
             m = fires.cluster == k
             w = fires.frp[m] / fires.frp[m].sum()
+            last = fires.observed[m].max().astype(datetime).replace(tzinfo=UTC)
+            kind, basis = firetype.label(crop[k], wild[k], last)
             cur.execute(
                 """
                 INSERT INTO sim_cluster (run_id, cluster_id, geom, n_detections, frp_mw,
-                    emission_kg, emission_frp_kg, first_observed, last_observed, country, region)
+                    emission_kg, emission_frp_kg, first_observed, last_observed, country, region,
+                    crop_share, wild_share, fire_type, fire_type_basis)
                 SELECT %s, %s, pt, %s, %s, %s, %s, %s, %s, (place_of(pt)).country,
-                       (place_of(pt)).region
+                       (place_of(pt)).region, %s, %s, %s, %s
                 FROM (SELECT ST_SetSRID(ST_MakePoint(%s, %s), 4326) AS pt) q
                 """,
                 (run_id, k, int(m.sum()), float(fires.frp[m].sum()), float(e[m].sum()),
                  float(e2[m].sum()),
-                 fires.observed[m].min().astype(datetime).replace(tzinfo=UTC),
-                 fires.observed[m].max().astype(datetime).replace(tzinfo=UTC),
+                 fires.observed[m].min().astype(datetime).replace(tzinfo=UTC), last,
+                 _num(crop[k]), _num(wild[k]), kind, basis,
                  float(fires.lon[m] @ w), float(fires.lat[m] @ w)),
             )  # fmt: skip
         # Columns: observed fires (burned-area method), observed fires (fire-power method),

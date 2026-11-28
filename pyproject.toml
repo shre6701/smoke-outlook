@@ -13,6 +13,7 @@ dependencies = [
     "pyarrow>=26.0.1",
     "pyspark>=4.3.0",
     "python-dotenv>=1.0",
+    "rasterio>=1.5.2",
     "requests>=2.34.2",
     "uvicorn[standard]>=0.54.0",
     "xarray>=2026.9.0",
