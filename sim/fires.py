@@ -15,11 +15,13 @@ from datetime import UTC, datetime
 
 import numpy as np
 
+from ingest import config
 from sim import constants as c
 
 # Hot spots seen at the same ~1 km spot on 10 or more of the last 45 days are not field fires
 # (cement kilns, steel works, flares, brick kilns): crop fires do not burn one spot for weeks.
-STATIC_DAYS, STATIC_WINDOW_DAYS, STATIC_RADIUS_DEG = 10, 45, 0.015
+STATIC_DAYS, STATIC_RADIUS_DEG = 10, 0.015
+STATIC_WINDOW_DAYS = config.FIRE_HISTORY_DAYS  # 45
 STATIC_CTE = f"""
     static AS MATERIALIZED (
         SELECT round(longitude::numeric, 2)::float8 AS x, round(latitude::numeric, 2)::float8 AS y

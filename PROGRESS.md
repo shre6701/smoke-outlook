@@ -289,7 +289,8 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 - Emission factor per type done (crop 7.13, forest / scrub 12.6, unknown 9.87 g/kg; Andreae 2019). Season emission +3–5% in 2024–2025 (88–92% of fire pixels crop); hindcasts not re-run.
 - Step 2 done: label and basis in the fire panel, map tooltip and targeting table (with a "crop fires only" filter, `?crop_only=true`); permanent hot spots shown as grey dots labelled "industrial (permanent hot spot)" (`/api/hotspots/{run}`); README credit and one line per audience per product.
 - Hand-check, 30 clusters judged blind from Sentinel-2 imagery (my visual call, not ground truth): agree on 22 of 30 (73%). Crop label 9 of 10, unknown 7 of 10, forest / scrub 6 of 10. Misses: terraced or dry hill fields that WorldCover calls grass/shrub (labelled forest / scrub; 3 of 4 in Pakistan's hills), and town edges or bare fields near the 50% line.
-- Thin: live runs keep only 4 days of fires, so the 10-of-45-days hot-spot rule finds nothing live (0 today); it works in hindcasts (48 days of history). Grass and fallow terraces counted as "wild" push some hill farmland to forest / scrub. Bhuvan cross-check not done.
+- Fixed: the fire ingest now fills any missing day of the last 45 (NRT, stored as backfill), so the 10-of-45-days hot-spot rule works live: 46,598 older detections filled; 60 permanent hot spots on 28 Nov (26 in India, e.g. Gagal cement works HP, GAIL Pata near Auraiya UP, the Gotan / Ras cement belt in Rajasthan, Bawana, Bahadurgarh and Ghaziabad industrial areas). 33 of the 60 are in Pakistan's Punjab and Khyber Pakhtunkhwa (gas-field flares near Karak and Kohat likely; some Punjab spots may be repeated field burning, not checked).
+- Thin: Grass and fallow terraces counted as "wild" push some hill farmland to forest / scrub. Bhuvan cross-check not done.
 - Bhuvan LULC cross-check waits on a download request by the user (registered account needed).
 
 ## Later

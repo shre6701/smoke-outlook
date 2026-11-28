@@ -73,3 +73,31 @@ def test_stale_flag():
     assert flag(0, None, 6, NOW) == "EMPTY"
     assert flag(5, NOW - timedelta(hours=7), 6, NOW) == "STALE"
     assert flag(5, NOW - timedelta(hours=1), 6, NOW) == "ok"
+
+
+def test_firms_fills_only_missing_history(testdb):
+    from datetime import UTC, date, datetime, timedelta
+
+    from ingest import config, db
+
+    conn = testdb()
+    db.ensure_schema(conn)
+    now = datetime(2026, 11, 28, 12, tzinfo=UTC)
+    src = config.FIRMS_SOURCES[0]
+    assert firms.missing_span(conn, src, now, 4) == (date(2026, 10, 14), date(2026, 11, 23))
+
+    def add(day):
+        conn.execute(
+            "INSERT INTO fire_detection (source, observed_at, published_at, published_basis, "
+            "latitude, longitude, geom) VALUES (%s, %s, now(), 'first_seen', 30, 76, "
+            "ST_SetSRID(ST_MakePoint(76, 30), 4326))", (src, datetime(*day, 8, tzinfo=UTC)),
+        )
+
+    d = date(2026, 10, 14)
+    while d <= date(2026, 11, 23):
+        if d != date(2026, 11, 2):
+            add((d.year, d.month, d.day))
+        d += timedelta(days=1)
+    assert firms.missing_span(conn, src, now, 4) == (date(2026, 11, 2), date(2026, 11, 2))
+    add((2026, 11, 2))
+    assert firms.missing_span(conn, src, now, 4) is None

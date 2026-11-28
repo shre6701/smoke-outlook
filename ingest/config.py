@@ -19,6 +19,8 @@ RECEPTORS = {
 REGION = dict.fromkeys(RECEPTORS, "North")
 
 FIRMS_SOURCES = ["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"]
+# Fire history kept for the permanent-hot-spot rule (sim/fires.py: 10 of the last 45 days).
+FIRE_HISTORY_DAYS = 45
 
 # A source is flagged STALE when its newest timestamp is older than this (hours).
 STALE_HOURS = {

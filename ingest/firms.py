@@ -79,15 +79,34 @@ def ingest(conn, days: int = 4) -> tuple[str, int, str]:
     if not key:
         return "skipped", 0, "FIRMS_MAP_KEY not set"
     fetched_at = datetime.now(UTC)
-    new, seen = 0, 0
+    new, seen, filled = 0, 0, 0
     for source in config.FIRMS_SOURCES:
+        span = missing_span(conn, source, fetched_at, days)
+        if span is not None:  # missing history: fill it (stored as backfill, see below)
+            filled += backfill(conn, *span, [source])
         rows = _fetch(key, source, days)
         seen += len(rows)
         new += _store(conn, rows, fetched_at, "first_seen")
-    return "ok", new, f"{seen} detections in the last {days} d, {new} new"
+    note = f"; {filled} older detections filled in" if filled else ""
+    return "ok", new + filled, f"{seen} detections in the last {days} d, {new} new{note}"
 
 
-def backfill(conn, start: date, end: date) -> int:
+def missing_span(conn, source: str, now: datetime, days: int) -> tuple[date, date] | None:
+    """First and last day of the last FIRE_HISTORY_DAYS (before the normal `days`-day fetch)
+    with no stored detection from this source, or None. The hot-spot rule needs that history.
+    A day that truly had no fire in the domain is fetched again each time (one request)."""
+    first = (now - timedelta(days=config.FIRE_HISTORY_DAYS)).date()
+    last = (now - timedelta(days=days)).date()
+    have = {r[0] for r in conn.execute(
+        "SELECT DISTINCT (observed_at AT TIME ZONE 'UTC')::date FROM fire_detection "
+        "WHERE source = %s AND observed_at >= %s", (source, first),
+    ).fetchall()}  # fmt: skip
+    gaps = [first + timedelta(days=i) for i in range((last - first).days)
+            if first + timedelta(days=i) not in have]  # fmt: skip
+    return (gaps[0], gaps[-1]) if gaps else None
+
+
+def backfill(conn, start: date, end: date, sources: list[str] | None = None) -> int:
     """Fetch older detections (for testing methods on this season). They are stored with
     published_basis = 'backfill' and today's fetch time, so no live run can mistake them for
     data that was available earlier than it really was fetched here."""
@@ -95,7 +114,7 @@ def backfill(conn, start: date, end: date) -> int:
     fetched_at = datetime.now(UTC)
     new, day = 0, start
     while day <= end:
-        for source in config.FIRMS_SOURCES:
+        for source in sources or config.FIRMS_SOURCES:
             new += _store(conn, _fetch(key, source, 5, day), fetched_at, "backfill")
         day += timedelta(days=5)
     return new
