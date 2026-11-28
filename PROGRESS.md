@@ -268,6 +268,13 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 - Airport wind (METAR from the Iowa Environmental Mesonet archive, public domain, credit IEM; Delhi VIDP, Amritsar VIAR, Lucknow VILK; Chandigarh VICG has almost no reports), first 24 h of each run against the GFS 10 m wind used by the hindcasts. Speeds: GFS 1.2–1.9 m/s, airports 1.0–1.8. East–west part matches (rank corr. 0.52–0.91); north–south part does not at Delhi (0.03–0.06), weakly at Amritsar (0.28–0.45), well at Lucknow (0.74). Daily direction within 45°: Delhi 33–59%, Amritsar 41–61%, Lucknow 84%.
 - Split by whether the forecast wind direction was right (both seasons pooled, fireworks days out): Delhi change corr. +0.35 (0.12 to 0.57) on 53 right-wind days vs −0.03 on 60 wrong-wind days (gap p = 0.07, permutation). Lucknow +0.24 vs −0.02 (12 wrong days only, p = 0.47). Amritsar the other way: −0.15 vs +0.46 (p = 0.01), not explained (it sits among the fires, so direction may matter less there). Suggestive for Delhi, not a consistent explanation; three cities tested, so treat one p-value of 0.07 with care.
 - CO goes against simulated smoke even with no weather step (raw change corr. −0.31 to +0.19, 7 of 8 below zero), so the ventilation removal is not the cause. Not explained; one possibility is that north-westerly air that brings smoke also clears local traffic CO. City-station CO looks like a poor smoke tracer here.
+
+**Lagged-cycle spread check (2026-11-28, rule fixed in DECISIONS before the result)**
+- 122 runs re-simulated with the GFS cycle 24 h older (same fires; scratch script, not stored). Spread of simulated 24 h smoke between the two cycles, median 10–17%, 90th percentile 37–58%.
+- (a) Spread does not mark wrong-wind days: AUC 0.51 Delhi, 0.45 Amritsar, 0.44 Lucknow.
+- (b) Change corr. on low- vs high-spread days: Delhi +0.10 vs +0.28, Amritsar +0.14 vs 0.00, Lucknow +0.07 vs −0.02. Pooled gap +0.02, p = 0.45. **Fails the rule: no spread-based trust signal on the map.**
+- The 2-member mean scores no better than member 0 (−0.12 to +0.17 either way).
+- So cycle-to-cycle disagreement is small next to the miss. The error is shared by neighbouring GFS cycles (or is not wind at all), so a lagged ensemble cannot flag it.
 - Still not done: time one live run.
 - Then Stage 3b.
 
