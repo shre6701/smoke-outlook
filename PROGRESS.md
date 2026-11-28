@@ -246,7 +246,7 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 - Four database tests were stale since the India-centric change (never run with a database): status count, a ledger fixture with no source abroad upwind, old grid width, 72 h fire window. Fixed in the tests; no model code changed. End-to-end tests now use a fixed night-time clock so they do not depend on the hour they run.
 - Java 17 JRE unpacked in the user's home (no sudo); set JAVA_HOME before the Spark job.
 - Timing and factor rest on one 2026 study of Indian Punjab and Haryana; hindsight for 2024–2025.
-- Live run time with 5-day smoke is not measured against the 10-minute budget.
+- Live run time with 5-day smoke measured 2026-11-28: 377 s model time, 6 min 26 s wall clock, 0.44 GB, 2 GFS members (the 18Z cycle failed to download), 955 clusters, 153,593 particles: within the 10-minute budget. The input fetch before it took 20 min (mostly GFS download); it is not part of the budget.
 - Emission per detection unchanged; season total not yet checked against inventories.
 - README now shows the re-score; earlier tables kept below it for comparison. The map reads the new skill from the database ("not reliable here" for all 4 cities).
 
@@ -275,7 +275,7 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 - (b) Change corr. on low- vs high-spread days: Delhi +0.10 vs +0.28, Amritsar +0.14 vs 0.00, Lucknow +0.07 vs −0.02. Pooled gap +0.02, p = 0.45. **Fails the rule: no spread-based trust signal on the map.**
 - The 2-member mean scores no better than member 0 (−0.12 to +0.17 either way).
 - So cycle-to-cycle disagreement is small next to the miss. The error is shared by neighbouring GFS cycles (or is not wind at all), so a lagged ensemble cannot flag it.
-- Still not done: time one live run.
+- Live run timed: within budget (see Thin above).
 - Then Stage 3b.
 
 **Boundaries in India's official view (2026-11-28)**
