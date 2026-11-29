@@ -5,7 +5,13 @@ from pathlib import Path
 
 import numpy as np
 
-from sim.constants import HPBL_MIN_M, LEVEL_HEIGHTS_M, M_PER_DEG, MIN_LEVEL_HEIGHTS_M
+from sim.constants import (
+    HPBL_MIN_M,
+    LEVEL_HEIGHTS_M,
+    M_PER_DEG,
+    MIN_LEVEL_HEIGHT_M,
+    STD_LEVEL_HEIGHT_M,
+)
 
 
 def _frac(axis: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -20,10 +26,11 @@ def _frac(axis: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 @dataclass
 class Met:
     """times: seconds since t0 (ascending). lats, lons ascending.
-    u, v: [time, level, lat, lon] m/s for the levels 10 m, 925, 850, 700 hPa.
+    u, v: [time, level, lat, lon] m/s for 10 m, then the pressure levels, lowest first
+    (925, 850, 700 hPa, or 975, 950, 925, 900, 850, 700 hPa).
     hpbl: [time, lat, lon] m.
-    z_agl: optional [time, 3, lat, lon], true height above ground of the three pressure
-    levels; without it the fixed `heights` are used everywhere."""
+    z_agl: optional [time, n pressure levels, lat, lon], true height above ground of the
+    pressure levels; without it the fixed `heights` are used everywhere."""
 
     times: np.ndarray
     lats: np.ndarray
@@ -92,13 +99,14 @@ class Met:
         if self._z is None:
             zi, zw = _frac(self.heights, z)
         else:  # local height of each pressure level, then the bracket around z
-            lev = [0.0, 0.0, 0.0]
+            npl = nk - 1
+            lev = [0.0] * npl
             for tt, yx, w in corners:
-                base = tt * 3 * yx_n + yx
-                for k in range(3):
+                base = tt * npl * yx_n + yx
+                for k in range(npl):
                     lev[k] = lev[k] + w * self._z[base + k * yx_n]
             hts = np.stack([np.full(np.shape(z), self.heights[0]), *lev])
-            zi = (z >= hts[1]).astype(np.intp) + (z >= hts[2])
+            zi = sum((z >= hts[k]).astype(np.intp) for k in range(1, npl))
             rows = np.arange(len(zi))
             lower, upper = hts[zi, rows], hts[zi + 1, rows]
             zw = np.clip((z - lower) / np.maximum(upper - lower, 1.0), 0.0, 1.0)
@@ -132,7 +140,8 @@ def from_netcdf(paths: list[Path], t0: np.datetime64 | None = None) -> Met:
             start_next = ds.valid_time.values[0]
     ds = xr.concat(parts[::-1], dim="valid_time") if len(parts) > 1 else parts[0]
     ds = ds.sortby("latitude").sortby("longitude").sortby("isobaricInhPa", ascending=False)
-    assert list(ds.isobaricInhPa.values) == [925.0, 850.0, 700.0], ds.isobaricInhPa.values
+    levels = [int(x) for x in ds.isobaricInhPa.values]
+    assert levels in ([925, 850, 700], [975, 950, 925, 900, 850, 700]), levels
     if t0 is None:
         t0 = np.datetime64(xr.open_dataset(paths[-1]).valid_time.values[0], "s")
     times = (ds.valid_time.values.astype("datetime64[s]") - t0).astype(float)
@@ -147,10 +156,12 @@ def from_netcdf(paths: list[Path], t0: np.datetime64 | None = None) -> Met:
         under = above < 10.0
         u[:, 1:] = np.where(under, u[:, :1], u[:, 1:])
         v[:, 1:] = np.where(under, v[:, :1], v[:, 1:])
-        z_agl = np.maximum(above, np.array(MIN_LEVEL_HEIGHTS_M)[None, :, None, None])
+        floor = np.array([MIN_LEVEL_HEIGHT_M[p] for p in levels])
+        z_agl = np.maximum(above, floor[None, :, None, None])
         z_agl = np.ascontiguousarray(z_agl, dtype=np.float32)
     return Met(
         times=times, lats=ds.latitude.values.astype(float), lons=ds.longitude.values.astype(float),
         u=np.ascontiguousarray(u, dtype=np.float32), v=np.ascontiguousarray(v, dtype=np.float32),
         hpbl=np.ascontiguousarray(ds.hpbl.values, dtype=np.float32), t0=t0, z_agl=z_agl,
+        heights=np.array([LEVEL_HEIGHTS_M[0], *(STD_LEVEL_HEIGHT_M[p] for p in levels)]),
     )  # fmt: skip

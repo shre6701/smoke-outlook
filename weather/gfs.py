@@ -1,6 +1,7 @@
 """Latest complete GFS 0.25° cycle, byte-range subset, cropped to the v1 domain.
 
-Fields (SPEC §3): U/V wind at 925/850/700 hPa and 10 m, boundary-layer height, 2 m temperature.
+Fields (SPEC §3): U/V wind at 10 m and 975/950/925/900/850/700 hPa (the four lowest carry
+night-time smoke), boundary-layer height, 2 m temperature, level heights and terrain.
 The cropped grid is written to data/gfs/*.nc; Postgres holds one catalogue row per cycle.
 """
 
@@ -14,16 +15,19 @@ import requests
 
 from ingest import config
 
+LEVELS = (975, 950, 925, 900, 850, 700)  # hPa
+_LV = "|".join(map(str, LEVELS))
 SEARCH = (
-    r":(?:UGRD|VGRD):(?:925|850|700) mb:"
+    rf":(?:UGRD|VGRD):(?:{_LV}) mb:"
     r"|:(?:UGRD|VGRD):10 m above ground:"
     r"|:HPBL:|:TMP:2 m above ground:"
-    r"|:HGT:(?:925|850|700) mb:|:HGT:surface:"  # true height of the wind levels + terrain
+    rf"|:HGT:(?:{_LV}) mb:|:HGT:surface:"  # true height of the wind levels + terrain
 )
-N_FIELDS = 10
+N_FIELDS = 3 * len(LEVELS) + 5
 MAX_FXX = 72
 SHORT_FXX = 5  # older cycles: only the hours until the next cycle starts (past winds)
 PAD = 4.0  # degrees kept around the domain so smoke that leaves can come back
+TAG = f"pad{PAD:g}_L{len(LEVELS)}"  # in the file name: domain padding and level set
 RAW_DIR = config.DATA_DIR / "gfs_raw"
 OUT_DIR = config.DATA_DIR / "gfs"
 
@@ -124,7 +128,7 @@ def ingest_cycle(conn, init: datetime, step_hours: int, max_fxx: int = MAX_FXX) 
     have = conn.execute(
         "SELECT 1 FROM gfs_cycle WHERE init_time = %s AND variables = %s AND path LIKE %s "
         "AND step_hours <= %s AND n_times >= %s",
-        (init, VARIABLES, f"%pad{PAD:g}%", step_hours, len(hours)),
+        (init, VARIABLES, f"%{TAG}%", step_hours, len(hours)),
     ).fetchone()
     if have:
         return 0
@@ -140,10 +144,11 @@ def ingest_cycle(conn, init: datetime, step_hours: int, max_fxx: int = MAX_FXX) 
     }
     variables = sorted(ds.data_vars)
     levels = ds.sizes.get("isobaricInhPa", 0)
-    if variables != VARIABLES or levels != 3:
+    if variables != VARIABLES or levels != len(LEVELS):
         raise RuntimeError(f"GFS subset incomplete: vars={variables} levels={levels}")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    path = OUT_DIR / f"gfs_{init:%Y%m%d_%H}_pad{PAD:g}_f{max_fxx:03d}.nc"
+    path = OUT_DIR / f"gfs_{init:%Y%m%d_%H}_{TAG}_f{max_fxx:03d}.nc"
+    old = conn.execute("SELECT path FROM gfs_cycle WHERE init_time = %s", (init,)).fetchone()
     tmp = path.with_suffix(".part")
     ds.to_netcdf(tmp)
     tmp.replace(path)  # the catalogue never points at a half-written file
@@ -165,6 +170,9 @@ def ingest_cycle(conn, init: datetime, step_hours: int, max_fxx: int = MAX_FXX) 
          str(path.relative_to(config.ROOT)), lon0, lat0, lon1, lat1),
     )  # fmt: skip
     conn.commit()
+    # The new file replaces an older copy of this cycle (e.g. fewer levels): keep disk flat.
+    if old and (config.ROOT / old[0]) != path and (config.ROOT / old[0]).exists():
+        (config.ROOT / old[0]).unlink()
     # Raw GRIB subsets are not needed after cropping. Only this process's own download folder
     # (RAW_DIR/gfs): hindcast workers keep theirs in sub-folders of the shared RAW_DIR.
     for f in (RAW_DIR / "gfs").rglob("*"):

@@ -254,8 +254,8 @@ def wind_field(level: str):
     if level == "10m":
         u, v = w.u10.values, w.v10.values
     else:
-        k = WIND_LEVELS[level] - 1
-        u, v = w.u.values[:, k], w.v.values[:, k]
+        lv = w.sel(isobaricInhPa=float(level))
+        u, v = lv.u.values, lv.v.values
     q = np.clip(np.round(np.stack([u, v]) * WIND_SCALE), -127, 127).astype(np.int8)
     return binary(q)
 

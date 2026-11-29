@@ -204,6 +204,26 @@ def test_level_heights_follow_the_terrain():
     assert low.wind(0.0, *pos, np.array([0.0]))[0][0] == pytest.approx(0.0, abs=1e-6)
 
 
+def test_six_pressure_levels_bracket_the_particle_height():
+    """With 975/950/925/900/850/700 hPa, a particle at 400 m gets wind between the first two
+    pressure levels, not between 10 m and 925 hPa."""
+    m = met(hours=2)
+    nt, ny, nx = len(m.times), len(m.lats), len(m.lons)
+    u = np.zeros((nt, 7, ny, nx), np.float32)
+    for k, val in enumerate([0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0]):
+        u[:, k] = val
+    z = np.empty((nt, 6, ny, nx), np.float32)
+    for k, h in enumerate([300.0, 500.0, 750.0, 1000.0, 1450.0, 3000.0]):
+        z[:, k] = h
+    six = Met(times=m.times, lats=m.lats, lons=m.lons, u=u, v=np.zeros_like(u), hpbl=m.hpbl,
+              z_agl=z, heights=np.array([10.0, 323.0, 540.0, 762.0, 988.0, 1457.0, 3012.0]))
+    pos = (np.array([75.1]), np.array([30.1]))
+    assert six.wind(0.0, *pos, np.array([400.0]))[0][0] == pytest.approx(4.5, rel=1e-4)
+    assert six.wind(0.0, *pos, np.array([155.0]))[0][0] == pytest.approx(1.5, rel=1e-4)
+    assert six.wind(0.0, *pos, np.array([2225.0]))[0][0] == pytest.approx(16.5, rel=1e-4)
+    assert six.wind(0.0, *pos, np.array([9000.0]))[0][0] == pytest.approx(18.0, rel=1e-4)
+
+
 def test_met_uses_newest_cycle_and_older_one_only_before_it(tmp_path):
     import xarray as xr
 
