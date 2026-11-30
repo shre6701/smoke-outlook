@@ -136,6 +136,9 @@ def from_netcdf(paths: list[Path], t0: np.datetime64 | None = None) -> Met:
         if start_next is not None:
             ds = ds.sel(valid_time=ds.valid_time < start_next)
         if ds.sizes["valid_time"]:
+            if parts and set(ds.isobaricInhPa.values) != set(parts[0].isobaricInhPa.values):
+                # concat would fill the missing levels with NaN winds without any error
+                raise ValueError(f"GFS cycles with different wind levels: {path.name}")
             parts.append(ds)
             start_next = ds.valid_time.values[0]
     ds = xr.concat(parts[::-1], dim="valid_time") if len(parts) > 1 else parts[0]
