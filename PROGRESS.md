@@ -293,6 +293,12 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 - Thin: Grass and fallow terraces counted as "wild" push some hill farmland to forest / scrub. Bhuvan cross-check not done.
 - Bhuvan LULC cross-check waits on a download request by the user (registered account needed).
 
+**Six wind levels (2026-11-29 to 12-01, rule fixed in DECISIONS before the result) — RESULT: FAILS, back to three**
+- GFS files now hold 975/950/925/900/850/700 hPa (replaced in place, no extra disk). Both seasons re-run with six levels.
+- Weather-adjusted change corr. (day 1) rose in 2 of 8 city-seasons (rule needs 5), mean 0.04 → 0.03 (rule needs +0.05). Delhi improved a little (0.14→0.15, 0.21→0.24); Chandigarh 2024, Amritsar 2025 and Lucknow 2025 got worse. All verdicts still "not reliable here".
+- The model reads only 925/850/700 (`MODEL_LEVELS`); seasons re-run with three levels so the database matches docs/validation.md.
+- Reading: the 10 m to 925 hPa gap is not what limits skill; the forecast wind itself is (see the wind checks above).
+
 ## Later
 - Land-cover mask so non-crop fires (desert, forest) are labelled and get their own emission factors.
 - Gridded population for a real "people reached".

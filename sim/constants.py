@@ -77,6 +77,9 @@ LEVEL_HEIGHTS_M = (10.0, 762.0, 1457.0, 3012.0)
 STD_LEVEL_HEIGHT_M = {975: 323.0, 950: 540.0, 925: 762.0, 900: 988.0, 850: 1457.0, 700: 3012.0}
 # Where terrain is above a pressure level, the level is placed just above the ground.
 MIN_LEVEL_HEIGHTS_M = (20.0, 30.0, 40.0)
+# Wind levels the model uses. The GFS files hold six (975-700 hPa), but the six-level test
+# failed its pre-registered rule (DECISIONS.md, 2026-12-01), so the model stays on three.
+MODEL_LEVELS = (925, 850, 700)
 MIN_LEVEL_HEIGHT_M = {975: 12.0, 950: 16.0, 925: 20.0, 900: 25.0, 850: 30.0, 700: 40.0}
 
 HPBL_MIN_M = 50.0  # floor for the boundary-layer height (avoids dividing by ~0 at night)

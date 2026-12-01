@@ -10,6 +10,7 @@ from sim.constants import (
     LEVEL_HEIGHTS_M,
     M_PER_DEG,
     MIN_LEVEL_HEIGHT_M,
+    MODEL_LEVELS,
     STD_LEVEL_HEIGHT_M,
 )
 
@@ -143,6 +144,7 @@ def from_netcdf(paths: list[Path], t0: np.datetime64 | None = None) -> Met:
             start_next = ds.valid_time.values[0]
     ds = xr.concat(parts[::-1], dim="valid_time") if len(parts) > 1 else parts[0]
     ds = ds.sortby("latitude").sortby("longitude").sortby("isobaricInhPa", ascending=False)
+    ds = ds.sel(isobaricInhPa=[float(p) for p in MODEL_LEVELS])  # files may hold more levels
     levels = [int(x) for x in ds.isobaricInhPa.values]
     assert levels in ([925, 850, 700], [975, 950, 925, 900, 850, 700]), levels
     if t0 is None:
