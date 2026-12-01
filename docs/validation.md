@@ -25,14 +25,14 @@ Change correlation: rank correlation between the simulated and the measured chan
 
 | City | Season | Days | Change corr. (90% range) | Spike AUC (90% range) | CAMS change corr. | CAMS spike AUC | Verdict |
 |---|---|---|---|---|---|---|---|
-| Delhi | 2024 | 61 | 0.18 (-0.08 to 0.45) | 0.60 (0.45 to 0.78) | 0.40 | 0.51 | **not reliable here** |
-| Chandigarh | 2024 | 61 | -0.06 (-0.29 to 0.16) | 0.36 (0.18 to 0.51) | 0.39 | 0.55 | **not reliable here** |
-| Amritsar | 2024 | 61 | 0.13 (-0.12 to 0.37) | 0.66 (0.53 to 0.79) | 0.23 | 0.52 | **not reliable here** |
+| Delhi | 2024 | 61 | 0.18 (-0.07 to 0.45) | 0.59 (0.44 to 0.77) | 0.40 | 0.51 | **not reliable here** |
+| Chandigarh | 2024 | 61 | -0.11 (-0.33 to 0.12) | 0.34 (0.16 to 0.48) | 0.39 | 0.55 | **not reliable here** |
+| Amritsar | 2024 | 61 | 0.11 (-0.14 to 0.36) | 0.65 (0.53 to 0.78) | 0.23 | 0.52 | **not reliable here** |
 | Lucknow | 2024 | 61 | -0.03 (-0.16 to 0.15) | 0.50 (0.38 to 0.60) | 0.37 | 0.68 | **not reliable here** |
-| Delhi | 2025 | 61 | 0.19 (-0.04 to 0.38) | 0.56 (0.36 to 0.70) | 0.36 | 0.57 | **not reliable here** |
-| Chandigarh | 2025 | 56 | -0.25 (-0.44 to -0.07) | 0.40 (0.27 to 0.49) | 0.38 | 0.67 | **not reliable here** |
-| Amritsar | 2025 | 50 | 0.09 (-0.14 to 0.35) | 0.53 (0.39 to 0.70) | 0.23 | 0.68 | **not reliable here** |
-| Lucknow | 2025 | 56 | 0.19 (-0.02 to 0.41) | 0.57 (0.47 to 0.69) | 0.63 | 0.83 | **not reliable here** |
+| Delhi | 2025 | 61 | 0.19 (-0.03 to 0.37) | 0.56 (0.37 to 0.71) | 0.36 | 0.57 | **not reliable here** |
+| Chandigarh | 2025 | 56 | -0.24 (-0.44 to -0.04) | 0.43 (0.31 to 0.51) | 0.38 | 0.67 | **not reliable here** |
+| Amritsar | 2025 | 50 | 0.04 (-0.19 to 0.30) | 0.51 (0.37 to 0.67) | 0.23 | 0.68 | **not reliable here** |
+| Lucknow | 2025 | 56 | 0.14 (-0.08 to 0.37) | 0.57 (0.47 to 0.68) | 0.63 | 0.83 | **not reliable here** |
 
 CAMS here is the same-day CAMS forecast of total PM2.5 (all sources), so it has an easier job than a fire-only model and is not a like-for-like rival.
 
@@ -42,14 +42,14 @@ Added after the first result, fixed before any new result was seen. Days around 
 
 | City | Season | Days | Fireworks days left out | Ventilation only | Adjusted change corr. (90% range) | Adjusted spike AUC (90% range) | Verdict on total change | Verdict, adjusted |
 |---|---|---|---|---|---|---|---|---|
-| Delhi | 2024 | 58 | 3 | 0.18 | 0.14 (-0.12 to 0.41) | 0.64 (0.44 to 0.77) | not reliable here | **not reliable here** |
-| Chandigarh | 2024 | 58 | 3 | 0.13 | -0.04 (-0.32 to 0.17) | 0.36 (0.21 to 0.53) | not reliable here | **not reliable here** |
-| Amritsar | 2024 | 58 | 3 | -0.40 | -0.01 (-0.23 to 0.23) | 0.51 (0.41 to 0.69) | not reliable here | **not reliable here** |
-| Lucknow | 2024 | 58 | 3 | 0.06 | -0.08 (-0.20 to 0.09) | 0.45 (0.33 to 0.59) | not reliable here | **not reliable here** |
-| Delhi | 2025 | 58 | 3 | -0.06 | 0.21 (-0.05 to 0.43) | 0.53 (0.39 to 0.74) | not reliable here | **not reliable here** |
-| Chandigarh | 2025 | 53 | 3 | 0.04 | -0.24 (-0.46 to -0.03) | 0.40 (0.22 to 0.52) | not reliable here | **not reliable here** |
-| Amritsar | 2025 | 47 | 3 | -0.04 | 0.23 (-0.01 to 0.47) | 0.61 (0.43 to 0.80) | not reliable here | **not reliable here** |
-| Lucknow | 2025 | 53 | 3 | -0.08 | 0.13 (-0.09 to 0.33) | 0.57 (0.45 to 0.72) | not reliable here | **not reliable here** |
+| Delhi | 2024 | 58 | 3 | 0.16 | 0.17 (-0.09 to 0.42) | 0.68 (0.46 to 0.78) | not reliable here | **not reliable here** |
+| Chandigarh | 2024 | 58 | 3 | 0.11 | -0.08 (-0.34 to 0.13) | 0.35 (0.19 to 0.51) | not reliable here | **not reliable here** |
+| Amritsar | 2024 | 58 | 3 | -0.38 | -0.02 (-0.24 to 0.23) | 0.50 (0.40 to 0.69) | not reliable here | **not reliable here** |
+| Lucknow | 2024 | 58 | 3 | 0.06 | -0.07 (-0.20 to 0.10) | 0.46 (0.33 to 0.59) | not reliable here | **not reliable here** |
+| Delhi | 2025 | 58 | 3 | -0.07 | 0.21 (-0.05 to 0.42) | 0.53 (0.39 to 0.74) | not reliable here | **not reliable here** |
+| Chandigarh | 2025 | 53 | 3 | 0.04 | -0.25 (-0.47 to -0.05) | 0.40 (0.23 to 0.51) | not reliable here | **not reliable here** |
+| Amritsar | 2025 | 47 | 3 | -0.04 | 0.17 (-0.08 to 0.44) | 0.59 (0.40 to 0.79) | not reliable here | **not reliable here** |
+| Lucknow | 2025 | 53 | 3 | -0.08 | 0.09 (-0.14 to 0.30) | 0.56 (0.44 to 0.70) | not reliable here | **not reliable here** |
 
 ## Skill per city, smoke tracers (first 24 hours)
 
@@ -57,22 +57,22 @@ Added 18 Nov 2026, rules fixed before any tracer result was seen. Total PM2.5 al
 
 | City | Season | Tracer | Days | Change corr. (90% range) | Spike AUC (90% range) | Verdict |
 |---|---|---|---|---|---|---|
-| Delhi | 2024 | CO, weather-adjusted | 58 | -0.34 (-0.57 to -0.16) | 0.32 (0.18 to 0.49) | **not reliable here** |
-| Delhi | 2024 | fine fraction | 58 | 0.25 (-0.03 to 0.53) | 0.59 (0.43 to 0.74) | **not reliable here** |
-| Chandigarh | 2024 | CO, weather-adjusted | 58 | 0.19 (0.01 to 0.35) | 0.60 (0.47 to 0.71) | **not reliable here** |
-| Chandigarh | 2024 | fine fraction | 58 | -0.12 (-0.35 to 0.08) | 0.56 (0.43 to 0.68) | **not reliable here** |
-| Amritsar | 2024 | CO, weather-adjusted | 58 | -0.19 (-0.40 to 0.05) | 0.33 (0.14 to 0.52) | **not reliable here** |
-| Amritsar | 2024 | fine fraction | 58 | 0.06 (-0.14 to 0.30) | 0.53 (0.41 to 0.69) | **not reliable here** |
-| Lucknow | 2024 | CO, weather-adjusted | 58 | -0.11 (-0.25 to 0.11) | 0.52 (0.38 to 0.63) | **not reliable here** |
-| Lucknow | 2024 | fine fraction | 58 | 0.13 (-0.02 to 0.36) | 0.59 (0.49 to 0.76) | **not reliable here** |
-| Delhi | 2025 | CO, weather-adjusted | 56 | -0.10 (-0.33 to 0.15) | 0.33 (0.18 to 0.51) | **not reliable here** |
-| Delhi | 2025 | fine fraction | 56 | 0.08 (-0.05 to 0.17) | 0.46 (0.33 to 0.60) | **not reliable here** |
-| Chandigarh | 2025 | CO, weather-adjusted | 53 | -0.23 (-0.43 to -0.05) | 0.38 (0.24 to 0.54) | **not reliable here** |
-| Chandigarh | 2025 | fine fraction | 53 | -0.10 (-0.29 to 0.12) | 0.50 (0.39 to 0.64) | **not reliable here** |
-| Amritsar | 2025 | CO, weather-adjusted | 46 | -0.21 (-0.41 to 0.04) | 0.40 (0.26 to 0.58) | **not reliable here** |
-| Amritsar | 2025 | fine fraction | 46 | 0.30 (0.09 to 0.50) | 0.59 (0.45 to 0.73) | **not reliable here** |
-| Lucknow | 2025 | CO, weather-adjusted | 53 | -0.31 (-0.58 to -0.05) | 0.31 (0.18 to 0.51) | **not reliable here** |
-| Lucknow | 2025 | fine fraction | 53 | 0.08 (-0.13 to 0.33) | 0.50 (0.40 to 0.61) | **not reliable here** |
+| Delhi | 2024 | CO, weather-adjusted | 58 | -0.32 (-0.53 to -0.14) | 0.29 (0.19 to 0.50) | **not reliable here** |
+| Delhi | 2024 | fine fraction | 58 | 0.25 (-0.03 to 0.52) | 0.58 (0.42 to 0.74) | **not reliable here** |
+| Chandigarh | 2024 | CO, weather-adjusted | 58 | 0.16 (-0.02 to 0.35) | 0.59 (0.46 to 0.70) | **not reliable here** |
+| Chandigarh | 2024 | fine fraction | 58 | -0.14 (-0.36 to 0.06) | 0.55 (0.43 to 0.67) | **not reliable here** |
+| Amritsar | 2024 | CO, weather-adjusted | 58 | -0.22 (-0.41 to 0.03) | 0.31 (0.13 to 0.52) | **not reliable here** |
+| Amritsar | 2024 | fine fraction | 58 | 0.07 (-0.14 to 0.30) | 0.52 (0.40 to 0.69) | **not reliable here** |
+| Lucknow | 2024 | CO, weather-adjusted | 58 | -0.11 (-0.25 to 0.12) | 0.51 (0.38 to 0.63) | **not reliable here** |
+| Lucknow | 2024 | fine fraction | 58 | 0.12 (-0.02 to 0.35) | 0.59 (0.49 to 0.76) | **not reliable here** |
+| Delhi | 2025 | CO, weather-adjusted | 56 | -0.09 (-0.32 to 0.15) | 0.33 (0.18 to 0.52) | **not reliable here** |
+| Delhi | 2025 | fine fraction | 56 | 0.08 (-0.05 to 0.19) | 0.46 (0.33 to 0.61) | **not reliable here** |
+| Chandigarh | 2025 | CO, weather-adjusted | 53 | -0.28 (-0.48 to -0.10) | 0.34 (0.19 to 0.50) | **not reliable here** |
+| Chandigarh | 2025 | fine fraction | 53 | -0.13 (-0.32 to 0.11) | 0.47 (0.35 to 0.60) | **not reliable here** |
+| Amritsar | 2025 | CO, weather-adjusted | 46 | -0.27 (-0.49 to -0.00) | 0.38 (0.24 to 0.57) | **not reliable here** |
+| Amritsar | 2025 | fine fraction | 46 | 0.34 (0.17 to 0.50) | 0.60 (0.50 to 0.71) | **not reliable here** |
+| Lucknow | 2025 | CO, weather-adjusted | 53 | -0.27 (-0.53 to -0.03) | 0.38 (0.25 to 0.56) | **not reliable here** |
+| Lucknow | 2025 | fine fraction | 53 | 0.14 (-0.00 to 0.33) | 0.55 (0.44 to 0.66) | **not reliable here** |
 
 ## Skill by lead day
 
@@ -80,30 +80,30 @@ Level correlation: rank correlation of simulated fire smoke (with the what-if re
 
 | City | Season | Lead day | Level corr. | observed fires only | Persistence | CAMS | Change corr. | Spike AUC |
 |---|---|---|---|---|---|---|---|---|
-| Delhi | 2024 | 1 | 0.75 | 0.73 | 0.85 | 0.73 | 0.18 | 0.60 |
-| Delhi | 2024 | 2 | 0.74 | 0.65 | 0.79 | 0.73 | 0.13 | 0.54 |
-| Delhi | 2024 | 3 | 0.62 | 0.42 | 0.75 | 0.70 | 0.01 | 0.56 |
-| Chandigarh | 2024 | 1 | 0.64 | 0.60 | 0.89 | 0.77 | -0.06 | 0.36 |
-| Chandigarh | 2024 | 2 | 0.51 | 0.67 | 0.78 | 0.77 | -0.19 | 0.34 |
-| Chandigarh | 2024 | 3 | 0.35 | 0.65 | 0.72 | 0.75 | -0.08 | 0.40 |
-| Amritsar | 2024 | 1 | 0.46 | 0.48 | 0.68 | 0.52 | 0.13 | 0.66 |
-| Amritsar | 2024 | 2 | 0.49 | 0.32 | 0.62 | 0.52 | 0.22 | 0.68 |
-| Amritsar | 2024 | 3 | 0.38 | 0.11 | 0.54 | 0.49 | 0.12 | 0.58 |
+| Delhi | 2024 | 1 | 0.73 | 0.73 | 0.85 | 0.73 | 0.18 | 0.59 |
+| Delhi | 2024 | 2 | 0.71 | 0.64 | 0.78 | 0.73 | 0.12 | 0.57 |
+| Delhi | 2024 | 3 | 0.57 | 0.38 | 0.72 | 0.68 | -0.01 | 0.53 |
+| Chandigarh | 2024 | 1 | 0.65 | 0.59 | 0.89 | 0.77 | -0.11 | 0.34 |
+| Chandigarh | 2024 | 2 | 0.51 | 0.66 | 0.78 | 0.77 | -0.22 | 0.33 |
+| Chandigarh | 2024 | 3 | 0.33 | 0.61 | 0.70 | 0.76 | -0.09 | 0.44 |
+| Amritsar | 2024 | 1 | 0.47 | 0.48 | 0.68 | 0.52 | 0.11 | 0.65 |
+| Amritsar | 2024 | 2 | 0.47 | 0.33 | 0.60 | 0.51 | 0.20 | 0.64 |
+| Amritsar | 2024 | 3 | 0.33 | 0.09 | 0.49 | 0.47 | 0.10 | 0.59 |
 | Lucknow | 2024 | 1 | 0.74 | 0.73 | 0.87 | 0.78 | -0.03 | 0.50 |
-| Lucknow | 2024 | 2 | 0.68 | 0.71 | 0.74 | 0.77 | -0.01 | 0.42 |
-| Lucknow | 2024 | 3 | 0.71 | 0.75 | 0.68 | 0.77 | 0.09 | 0.60 |
+| Lucknow | 2024 | 2 | 0.68 | 0.70 | 0.74 | 0.77 | -0.01 | 0.45 |
+| Lucknow | 2024 | 3 | 0.69 | 0.73 | 0.67 | 0.76 | 0.07 | 0.60 |
 | Delhi | 2025 | 1 | 0.79 | 0.82 | 0.85 | 0.65 | 0.19 | 0.56 |
-| Delhi | 2025 | 2 | 0.75 | 0.69 | 0.72 | 0.64 | 0.22 | 0.51 |
-| Delhi | 2025 | 3 | 0.76 | 0.62 | 0.71 | 0.59 | 0.15 | 0.52 |
-| Chandigarh | 2025 | 1 | 0.67 | 0.57 | 0.77 | 0.56 | -0.25 | 0.40 |
-| Chandigarh | 2025 | 2 | 0.56 | 0.57 | 0.56 | 0.56 | -0.05 | 0.38 |
-| Chandigarh | 2025 | 3 | 0.35 | 0.45 | 0.37 | 0.52 | 0.13 | 0.52 |
-| Amritsar | 2025 | 1 | 0.37 | 0.36 | 0.60 | 0.13 | 0.09 | 0.53 |
-| Amritsar | 2025 | 2 | 0.49 | 0.21 | 0.45 | 0.14 | -0.00 | 0.48 |
-| Amritsar | 2025 | 3 | 0.49 | 0.37 | 0.44 | 0.30 | 0.16 | 0.70 |
-| Lucknow | 2025 | 1 | 0.74 | 0.74 | 0.80 | 0.78 | 0.19 | 0.57 |
-| Lucknow | 2025 | 2 | 0.70 | 0.73 | 0.65 | 0.75 | 0.13 | 0.51 |
-| Lucknow | 2025 | 3 | 0.64 | 0.65 | 0.52 | 0.73 | 0.18 | 0.53 |
+| Delhi | 2025 | 2 | 0.76 | 0.69 | 0.72 | 0.64 | 0.21 | 0.50 |
+| Delhi | 2025 | 3 | 0.77 | 0.62 | 0.71 | 0.59 | 0.14 | 0.51 |
+| Chandigarh | 2025 | 1 | 0.61 | 0.52 | 0.77 | 0.56 | -0.24 | 0.43 |
+| Chandigarh | 2025 | 2 | 0.50 | 0.55 | 0.56 | 0.56 | -0.13 | 0.36 |
+| Chandigarh | 2025 | 3 | 0.30 | 0.45 | 0.37 | 0.52 | 0.01 | 0.49 |
+| Amritsar | 2025 | 1 | 0.36 | 0.35 | 0.60 | 0.13 | 0.04 | 0.51 |
+| Amritsar | 2025 | 2 | 0.49 | 0.22 | 0.45 | 0.14 | -0.01 | 0.47 |
+| Amritsar | 2025 | 3 | 0.49 | 0.38 | 0.44 | 0.30 | 0.02 | 0.62 |
+| Lucknow | 2025 | 1 | 0.74 | 0.74 | 0.80 | 0.78 | 0.14 | 0.57 |
+| Lucknow | 2025 | 2 | 0.68 | 0.71 | 0.65 | 0.75 | 0.17 | 0.50 |
+| Lucknow | 2025 | 3 | 0.64 | 0.66 | 0.52 | 0.73 | 0.18 | 0.51 |
 
 ## Skill per region
 
@@ -111,8 +111,8 @@ Mean of the city scores in each region (North: Delhi, Chandigarh, Amritsar, Luck
 
 | Region | Season | Change corr. | Spike AUC | Adjusted change corr. | Adjusted spike AUC | Cities useful |
 |---|---|---|---|---|---|---|
-| North | 2024 | 0.05 | 0.53 | 0.00 | 0.49 | 0 of 4 |
-| North | 2025 | 0.05 | 0.51 | 0.08 | 0.53 | 0 of 4 |
+| North | 2024 | 0.04 | 0.52 | -0.00 | 0.50 | 0 of 4 |
+| North | 2025 | 0.03 | 0.51 | 0.06 | 0.52 | 0 of 4 |
 
 ## Does the simulation add to "tomorrow = today"?
 
@@ -120,30 +120,30 @@ Fitted on one season, scored on the other. Improvement = how much lower the erro
 
 | City | Scored on | Lead day | Error, persistence (µg/m³) | Error, with simulation | Improvement |
 |---|---|---|---|---|---|
-| Delhi | 2025 | 1 | 46 | 46 | +1.7% |
-| Delhi | 2024 | 1 | 57 | 57 | +1.1% |
-| Delhi | 2025 | 2 | 58 | 54 | +6.9% |
-| Delhi | 2024 | 2 | 67 | 69 | -2.3% |
-| Delhi | 2025 | 3 | 71 | 69 | +3.3% |
-| Delhi | 2024 | 3 | 73 | 74 | -1.5% |
-| Chandigarh | 2025 | 1 | 17 | 17 | +3.4% |
-| Chandigarh | 2024 | 1 | 22 | 23 | -4.2% |
-| Chandigarh | 2025 | 2 | 20 | 20 | +1.2% |
-| Chandigarh | 2024 | 2 | 31 | 31 | -1.5% |
-| Chandigarh | 2025 | 3 | 24 | 24 | +0.0% |
-| Chandigarh | 2024 | 3 | 37 | 37 | +0.1% |
-| Amritsar | 2025 | 1 | 20 | 24 | -21.1% |
-| Amritsar | 2024 | 1 | 40 | 39 | +2.5% |
-| Amritsar | 2025 | 2 | 26 | 27 | -4.5% |
-| Amritsar | 2024 | 2 | 47 | 47 | +0.5% |
-| Amritsar | 2025 | 3 | 31 | 32 | -0.4% |
-| Amritsar | 2024 | 3 | 57 | 58 | -2.2% |
-| Lucknow | 2025 | 1 | 25 | 26 | -1.6% |
-| Lucknow | 2024 | 1 | 22 | 22 | -2.3% |
-| Lucknow | 2025 | 2 | 26 | 27 | -4.8% |
-| Lucknow | 2024 | 2 | 26 | 26 | -1.3% |
-| Lucknow | 2025 | 3 | 33 | 37 | -12.4% |
-| Lucknow | 2024 | 3 | 32 | 32 | -0.1% |
+| Delhi | 2025 | 1 | 46 | 45 | +2.6% |
+| Delhi | 2024 | 1 | 57 | 57 | +1.0% |
+| Delhi | 2025 | 2 | 58 | 54 | +6.7% |
+| Delhi | 2024 | 2 | 68 | 69 | -2.4% |
+| Delhi | 2025 | 3 | 72 | 71 | +0.2% |
+| Delhi | 2024 | 3 | 73 | 75 | -2.0% |
+| Chandigarh | 2025 | 1 | 17 | 17 | +1.9% |
+| Chandigarh | 2024 | 1 | 22 | 24 | -5.5% |
+| Chandigarh | 2025 | 2 | 20 | 20 | +0.1% |
+| Chandigarh | 2024 | 2 | 31 | 32 | -0.8% |
+| Chandigarh | 2025 | 3 | 25 | 25 | +0.0% |
+| Chandigarh | 2024 | 3 | 38 | 38 | -0.1% |
+| Amritsar | 2025 | 1 | 20 | 26 | -34.1% |
+| Amritsar | 2024 | 1 | 40 | 39 | +1.5% |
+| Amritsar | 2025 | 2 | 27 | 28 | -4.9% |
+| Amritsar | 2024 | 2 | 47 | 47 | +0.2% |
+| Amritsar | 2025 | 3 | 33 | 33 | -0.6% |
+| Amritsar | 2024 | 3 | 58 | 59 | -3.2% |
+| Lucknow | 2025 | 1 | 25 | 26 | -2.8% |
+| Lucknow | 2024 | 1 | 22 | 23 | -2.8% |
+| Lucknow | 2025 | 2 | 26 | 27 | -5.9% |
+| Lucknow | 2024 | 2 | 26 | 27 | -1.7% |
+| Lucknow | 2025 | 3 | 33 | 37 | -12.3% |
+| Lucknow | 2024 | 3 | 32 | 33 | -0.8% |
 
 ## Emission scale
 
@@ -151,28 +151,28 @@ Simulated fire smoke is far below measured PM2.5. The table shows the factor tha
 
 | City | Season | Simulated mean (µg/m³) | Measured mean | Fitted background | Fitted scale |
 |---|---|---|---|---|---|
-| Delhi | 2024 | 4.10 | 163 | 97 | 16.0 |
-| Chandigarh | 2024 | 1.37 | 91 | 66 | 18.3 |
-| Amritsar | 2024 | 11.10 | 84 | 56 | 2.5 |
-| Lucknow | 2024 | 2.95 | 80 | 52 | 9.2 |
-| Delhi | 2025 | 4.65 | 158 | 124 | 7.3 |
-| Chandigarh | 2025 | 0.78 | 61 | 46 | 18.3 |
-| Amritsar | 2025 | 9.75 | 60 | 53 | 0.8 |
-| Lucknow | 2025 | 3.61 | 65 | 55 | 2.9 |
+| Delhi | 2024 | 4.15 | 163 | 97 | 15.9 |
+| Chandigarh | 2024 | 1.44 | 91 | 67 | 17.1 |
+| Amritsar | 2024 | 11.12 | 84 | 56 | 2.5 |
+| Lucknow | 2024 | 2.99 | 80 | 52 | 9.2 |
+| Delhi | 2025 | 4.68 | 158 | 124 | 7.4 |
+| Chandigarh | 2025 | 0.89 | 61 | 47 | 15.8 |
+| Amritsar | 2025 | 10.40 | 60 | 54 | 0.6 |
+| Lucknow | 2025 | 3.73 | 65 | 55 | 2.8 |
 
 Emission range already carried by every run: ×0.88 to ×1.88 around the central factor.
 
 ## Against DSS (IITM) stubble shares for Delhi
 
-DSS values are the few dated figures found in published sources (no download API). DSS uses the previous evening's fire counts and its own emissions; this model uses live fires and forecast winds. It is a benchmark, not truth, and this model does not replace it. "Ours" = scale × simulated ÷ measured, with the Delhi scale range above (7.3 to 16.0).
+DSS values are the few dated figures found in published sources (no download API). DSS uses the previous evening's fire counts and its own emissions; this model uses live fires and forecast winds. It is a benchmark, not truth, and this model does not replace it. "Ours" = scale × simulated ÷ measured, with the Delhi scale range above (7.4 to 15.9).
 
 | Period (IST) | DSS share | Ours, unscaled | Ours, scaled (range) | Scale that would match DSS | Source |
 |---|---|---|---|---|---|
-| 2024-11-01 | 35.2% | 6.7% | 49–107% | 5 | [Daily Pioneer, reporting CSE analysis of DSS data](https://dailypioneer.com/news/65-air-pollution-in-2025-originated-from-outside-city-cse) |
+| 2024-11-01 | 35.2% | 6.7% | 50–107% | 5 | [Daily Pioneer, reporting CSE analysis of DSS data](https://dailypioneer.com/news/65-air-pollution-in-2025-originated-from-outside-city-cse) |
 | 2024-11-14 | 33.3% | 0.8% | 6–13% | 41 | [Daily Pioneer, reporting CSE analysis of DSS data](https://dailypioneer.com/news/65-air-pollution-in-2025-originated-from-outside-city-cse) |
-| 2024-11-15 | 37.5% | 2.0% | 14–32% | 19 | [Daily Pioneer, reporting CSE analysis of DSS data](https://dailypioneer.com/news/65-air-pollution-in-2025-originated-from-outside-city-cse) |
-| 2025-11-12 | 22.5% | 5.9% | 43–94% | 4 | [Daily Pioneer, reporting CSE analysis of DSS data](https://dailypioneer.com/news/65-air-pollution-in-2025-originated-from-outside-city-cse) |
-| 2024-10-15 to 2024-11-30 | 15.5% | 2.5% | 18–40% | 6 | [Daily Pioneer, reporting CSE analysis of DSS data (season mean)](https://dailypioneer.com/news/65-air-pollution-in-2025-originated-from-outside-city-cse) |
+| 2024-11-15 | 37.5% | 2.0% | 15–32% | 19 | [Daily Pioneer, reporting CSE analysis of DSS data](https://dailypioneer.com/news/65-air-pollution-in-2025-originated-from-outside-city-cse) |
+| 2025-11-12 | 22.5% | 5.9% | 44–94% | 4 | [Daily Pioneer, reporting CSE analysis of DSS data](https://dailypioneer.com/news/65-air-pollution-in-2025-originated-from-outside-city-cse) |
+| 2024-10-15 to 2024-11-30 | 15.5% | 2.5% | 19–40% | 6 | [Daily Pioneer, reporting CSE analysis of DSS data (season mean)](https://dailypioneer.com/news/65-air-pollution-in-2025-originated-from-outside-city-cse) |
 | 2025-10-15 to 2025-11-30 | 4.9% | 3.2% | 23–50% | 2 | [Daily Pioneer, reporting CSE analysis of DSS data (season mean)](https://dailypioneer.com/news/65-air-pollution-in-2025-originated-from-outside-city-cse) |
 
 ## Smoke source ledger: how much a share moves
@@ -181,13 +181,13 @@ For the same 24 hours, the share of an Indian city's simulated fire smoke that c
 
 | City | Season | Days | Typical change (median, points) | 9 days in 10 below |
 |---|---|---|---|---|
-| Delhi | 2024 | 60 | 8 | 39 |
-| Chandigarh | 2024 | 59 | 15 | 53 |
-| Amritsar | 2024 | 60 | 24 | 66 |
-| Lucknow | 2024 | 52 | 6 | 21 |
+| Delhi | 2024 | 59 | 9 | 43 |
+| Chandigarh | 2024 | 58 | 13 | 53 |
+| Amritsar | 2024 | 59 | 26 | 67 |
+| Lucknow | 2024 | 51 | 5 | 21 |
 | Delhi | 2025 | 59 | 21 | 50 |
-| Chandigarh | 2025 | 58 | 15 | 60 |
-| Amritsar | 2025 | 60 | 41 | 80 |
+| Chandigarh | 2025 | 58 | 15 | 59 |
+| Amritsar | 2025 | 60 | 43 | 80 |
 | Lucknow | 2025 | 49 | 9 | 28 |
 
 ## Limits
