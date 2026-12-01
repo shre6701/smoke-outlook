@@ -118,7 +118,8 @@ def current(tl, day: date) -> dict:
         s, src = st, a
     return {"stage": s, "since": str(src["day"]) if src else None,
             "doc_url": src["url"] if src else None, "page": src["page"] if src else None,
-            "title": src["title"] if src else None}  # fmt: skip
+            "title": src["title"] if src else None,
+            "change": f"{src['action']} Stage {src['stage']}" if src else None}  # fmt: skip
 
 
 # ---------------------------------------------------------------- features
@@ -275,16 +276,27 @@ def scores(rows, preds: dict[str, np.ndarray]) -> dict:
         hit = (P >= 0.5) & (Y == 1)
         out[name] = {
             "brier": float(np.mean((P - Y) ** 2)),
-            "brier_by_stage": {k: float(np.mean((P[:, i] - Y[:, i]) ** 2))
-                               for i, k in enumerate(STAGES)},  # fmt: skip
-            "brier_by_lead": {h: float(np.mean((P[lead == h] - Y[lead == h]) ** 2))
-                              for h in LEADS},  # fmt: skip
-            "table": {k: {"hits": int(hit[:, i].sum()),
-                          "misses": int(((P[:, i] < 0.5) & (Y[:, i] == 1)).sum()),
-                          "false_alarms": int(((P[:, i] >= 0.5) & (Y[:, i] == 0)).sum()),
-                          "days_in_force": int(Y[:, i].sum())}
-                      for i, k in enumerate(STAGES)},  # fmt: skip
+            "brier_by_stage": {
+                k: float(np.mean((P[:, i] - Y[:, i]) ** 2)) for i, k in enumerate(STAGES)
+            },  # fmt: skip
+            "brier_by_lead": {
+                h: float(np.mean((P[lead == h] - Y[lead == h]) ** 2)) for h in LEADS
+            },  # fmt: skip
+            "table": {
+                k: {
+                    "hits": int(hit[:, i].sum()),
+                    "misses": int(((P[:, i] < 0.5) & (Y[:, i] == 1)).sum()),
+                    "false_alarms": int(((P[:, i] >= 0.5) & (Y[:, i] == 0)).sum()),
+                    "days_in_force": int(Y[:, i].sum()),
+                }
+                for i, k in enumerate(STAGES)
+            },  # fmt: skip
             "warning": warnings(rows, P),
+            # plain-language accuracy: share of forecasts whose stage (>= 50%) was exactly right
+            "exact_by_lead": {
+                h: float(np.mean(((P[lead == h] >= 0.5).sum(1)) == Y[lead == h].sum(1)))
+                for h in LEADS
+            },
         }
     best = min((n for n in preds if n != "model"), key=lambda n: out[n]["brier"])
     rng = np.random.default_rng(0)
@@ -336,8 +348,14 @@ def calibration(P, Y) -> list[dict]:
     for a, b in zip(edges[:-1], edges[1:], strict=True):
         m = (p >= a) & (p < b)
         if m.any():
-            out.append({"bin": f"{a:.1f}-{min(b, 1):.1f}", "n": int(m.sum()),
-                        "mean_p": float(p[m].mean()), "observed": float(y[m].mean())})
+            out.append(
+                {
+                    "bin": f"{a:.1f}-{min(b, 1):.1f}",
+                    "n": int(m.sum()),
+                    "mean_p": float(p[m].mean()),
+                    "observed": float(y[m].mean()),
+                }
+            )
     return out
 
 
@@ -436,6 +454,7 @@ def outlook(conn, rows_bt, tl, sc, now: datetime) -> dict:
     db_skill = {"method": method, "decision": sc["_decision"],
                 "brier": {n: sc[n]["brier"] for n in sc if not n.startswith("_")},
                 "table": sc[method]["table"], "brier_by_lead": sc[method]["brier_by_lead"],
+                "exact_by_lead": sc[method]["exact_by_lead"],
                 "warning": sc[method]["warning"], "n_days": len({r["run_day"] for r in rows_bt}),
                 "doc": "docs/grap_ahead.md"}  # fmt: skip
     conn.execute(SCHEMA)
@@ -491,9 +510,13 @@ def report(rows, sc, tl) -> str:
         L.append(f"| {label[n]} | {_f(s['brier'])} | "
                  + " | ".join(_f(s["brier_by_stage"][k]) for k in STAGES) + " | "
                  + " | ".join(_f(s["brier_by_lead"][h]) for h in LEADS) + " |")  # fmt: skip
-    L += ["", "## Hits, misses, false alarms (forecast ≥ 50%, all leads)", "",
-          "| Method | Stage | Days in force | Hits | Misses | False alarms |",
-          "|---|---|---|---|---|---|"]
+    L += [
+        "",
+        "## Hits, misses, false alarms (forecast ≥ 50%, all leads)",
+        "",
+        "| Method | Stage | Days in force | Hits | Misses | False alarms |",
+        "|---|---|---|---|---|---|",
+    ]
     for n in names:
         for k in STAGES:
             t = sc[n]["table"][k]
@@ -508,8 +531,13 @@ def report(rows, sc, tl) -> str:
             ev[(w["day"], w["stage"])][n] = w["warned_days_ahead"]
     for (dd, k), v in sorted(ev.items()):
         L.append(f"| {dd} | {k} | " + " | ".join(str(v.get(n, "–")) for n in names) + " |")
-    L += ["", "## Calibration of the model (all stages and leads)", "",
-          "| Forecast | Forecasts | Mean forecast | Observed |", "|---|---|---|---|"]
+    L += [
+        "",
+        "## Calibration of the model (all stages and leads)",
+        "",
+        "| Forecast | Forecasts | Mean forecast | Observed |",
+        "|---|---|---|---|",
+    ]
     for c in sc["_calibration"]:
         L.append(f"| {c['bin']} | {c['n']} | {c['mean_p']:.2f} | {c['observed']:.2f} |")
     L += ["", "## Limits", "",
@@ -528,14 +556,19 @@ def report(rows, sc, tl) -> str:
 
 def readme_block(sc) -> str:
     dec = sc["_decision"]
-    label = {"model": "the model", "persistence": "persistence (yesterday's stage stays)",
-             "cams_aqi": "the CAMS-AQI threshold"}
+    label = {
+        "model": "the model",
+        "persistence": "persistence (yesterday's stage stays)",
+        "cams_aqi": "the CAMS-AQI threshold",
+    }
     b = {n: sc[n]["brier"] for n in sc if not n.startswith("_")}
-    return (f"{MARK[0]}\nShipped: **{label[dec['ships']]}** (unofficial). Backtest Oct–Nov "
-            f"2024 and 2025, Brier score (lower is better): "
-            + ", ".join(f"{n} {v:.3f}" for n, v in b.items())
-            + f". Model − best baseline {dec['diff']:+.3f} (90%: {dec['diff_90'][0]:+.3f} to "
-            f"{dec['diff_90'][1]:+.3f}). Full track record: `docs/grap_ahead.md`.\n{MARK[1]}")
+    return (
+        f"{MARK[0]}\nShipped: **{label[dec['ships']]}** (unofficial). Backtest Oct–Nov "
+        f"2024 and 2025, Brier score (lower is better): "
+        + ", ".join(f"{n} {v:.3f}" for n, v in b.items())
+        + f". Model − best baseline {dec['diff']:+.3f} (90%: {dec['diff_90'][0]:+.3f} to "
+        f"{dec['diff_90'][1]:+.3f}). Full track record: `docs/grap_ahead.md`.\n{MARK[1]}"
+    )
 
 
 def update_readme(block: str) -> None:
@@ -551,8 +584,13 @@ def update_readme(block: str) -> None:
 def refresh() -> None:
     import subprocess
 
-    for cmd in (["-m", "ingest.run"], ["-m", "ingest.grap", "fetch"], ["-m", "ingest.grap", "text"],
-                ["-m", "ingest.grap", "ocr"], ["-m", "agent.grap_extract", "orders"]):
+    for cmd in (
+        ["-m", "ingest.run"],
+        ["-m", "ingest.grap", "fetch"],
+        ["-m", "ingest.grap", "text"],
+        ["-m", "ingest.grap", "ocr"],
+        ["-m", "agent.grap_extract", "orders"],
+    ):
         subprocess.run([sys.executable, *cmd], check=False)
 
 
@@ -576,8 +614,10 @@ def main() -> int:
     dec = sc["_decision"]
     print(f"backtest {len(rows)} rows; Brier " + ", ".join(
         f"{n} {sc[n]['brier']:.3f}" for n in preds) + f"; ships {dec['ships']}")  # fmt: skip
-    print(f"now: stage {o['current']['stage']} since {o['current']['since']}; "
-          f"stale={o['stale']} missing={o['meta']['missing']}")
+    print(
+        f"now: stage {o['current']['stage']} since {o['current']['since']}; "
+        f"stale={o['stale']} missing={o['meta']['missing']}"
+    )
     if o["P"] is not None:
         for r, p in zip(o["rows"], o["P"], strict=True):
             ps = zip(STAGES, p, strict=True)
