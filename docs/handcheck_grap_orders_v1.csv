@@ -1,0 +1,21 @@
+doc_id,order_date_ok,stage_action_ok,aqi_ok,note
+5535,1,1,1,
+5542,1,1,0,AQI 450 is the stage threshold in the title; observed values only 401 at 10 AM given
+5548,1,1,1,
+5558,1,1,1,
+5563,1,1,1,OCR '1g6' read as 186 (correct)
+5564,1,1,1,
+5567,1,0,1,extra action 'invoke stage 2'; Stages I-III only remain invoked
+5569,1,1,1,
+5576,1,1,1,
+5580,1,0,1,withdrawal of a clarification; not a stage change (model: revoke stage 3)
+5582,1,0,1,school continuation order; not a stage change (model: invoke stage 3)
+5585,1,1,1,447 is the first of 447/452/457
+5593,1,1,1,
+5594,1,1,1,
+5596,1,1,1,
+5597,1,1,1,
+5601,1,1,1,no AQI value in order (null correct)
+5609,1,1,1,
+5613,1,0,1,construction order; not a stage change (model: invoke stage 3)
+5617,1,1,1,

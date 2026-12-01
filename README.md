@@ -80,6 +80,32 @@ uv run python -m spark_jobs.station_archive     # needs Java 17+
 uv run python -m sim.validate                   # report + numbers for the map
 ```
 
+## GRAP orders and rules (Stage 4, unofficial)
+
+Every CAQM GRAP order since Oct 2022 (95) and every GRAP schedule version (Aug 2022 to Sep 2026, 8),
+read from caqm.nic.in into Postgres (`grap_document`, `grap_page`, `grap_order`, `grap_restriction`).
+Each row keeps its source PDF link and page. This is an unofficial reading; the CAQM order is the authority.
+
+```
+uv run python -m ingest.grap fetch      # list + download (polite, 1.5 s between requests)
+uv run python -m ingest.grap text       # embedded text per page
+uv run python -m ingest.grap ocr        # local OCR for scanned pages (RapidOCR, see ingest/grap_ocr.py)
+uv run python -m agent.grap_extract orders
+uv run python -m agent.grap_extract schedules
+```
+
+- Extraction: a plain OpenAI-compatible client (`agent/llm.py`; provider only from `LLM_*` env vars,
+  default NVIDIA Nemotron 3.5 Lightning, trial use, public documents only). Replies cached by input hash.
+- Check: every field must come with a quote, and the quote must be on the cited page (≥90% fuzzy
+  match, allowing OCR noise). Anything that fails, or an AQI equal to a stage bound, goes to
+  `data/grap/review.csv` (95 rows).
+- **Accuracy, hand-checked on 20 random orders not used to tune the prompt** (`docs/handcheck_grap_orders.csv`):
+  order date 20/20, stage and invoke/revoke 18/20 (both misses flagged for review), effective time
+  20/20 (none stated, left empty), AQI cited 11/16 (stage thresholds read as values). The first draw
+  of 20, used to fix the prompt, is in `docs/handcheck_grap_orders_v1.csv` (16/20 stage and action).
+- Schedules: 407 actions by stage, user type and agency, 346 with a verified quote. Not
+  hand-checked yet; some stages are incomplete (Jul 2023 Stage IV, Oct 2023 Stage III, Sep 2024 Stage IV).
+
 ## Live inputs (Stage 1)
 
 ```bash

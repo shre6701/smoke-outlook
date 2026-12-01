@@ -299,6 +299,24 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 - The model reads only 925/850/700 (`MODEL_LEVELS`); seasons re-run with three levels so the database matches docs/validation.md.
 - Reading: the 10 m to 925 hPa gap is not what limits skill; the forecast wind itself is (see the wind checks above).
 
+## Stage 4 — GRAP orders and rules, scratch agent (2026-12-01) — DONE
+
+**Works**
+- `ingest/grap.py`: lists GRAP orders and schedules from caqm.nic.in's public site feed (lists + site search), downloads PDFs (polite), page text, local OCR for scanned pages (RapidOCR in a Python 3.13 env; 70 pages). 95 orders (5 Oct 2022 – 17 Nov 2026), 8 schedule versions (Aug 2022 – Sep 2026).
+- `agent/llm.py` + `agent/grap_extract.py`: plain OpenAI-compatible client, provider from env only; every field must carry a quote found on its page (≥90% fuzzy), else review CSV. Tables `grap_order` (88 actions in 86 orders, 77 verified) and `grap_restriction` (407 actions, 346 verified) with source URL + page.
+- Accuracy on 20 fresh random orders: date 20/20, stage + action 18/20, effective time 20/20, AQI 11/16. First 20 (used to fix the prompt): stage + action 16/20.
+- Tests: `tests/test_grap.py` (dates from titles, OCR-tolerant quote check, page relocation, stage headings, address pages).
+
+**Thin**
+- AQI cited: 69%; stage thresholds ("AQI >450", "301-400") still read as values; values equal to a bound go to review.
+- Effective time: orders almost never state a clock time ("with immediate effect"), so it is mostly empty; the order date is the reliable time.
+- Schedules not hand-checked; missing stages in three versions (Jul 2023 IV, Oct 2023 III (OCR), Sep 2024 IV mostly). 40 restriction quotes not found (mostly the OCR'd Oct 2023 schedule).
+- Orders with garbled text layers (e.g. 5556) can be missed; they land in review as "no action found".
+- Pre-emptive / court-driven flag: only `basis` from the model; not hand-checked.
+
+**Next**
+- Stage 5 (GRAP Ahead) uses `grap_order` stage/action/date as the target; hand-check the schedule tables before showing any rule on the map.
+
 ## Later
 - Land-cover mask so non-crop fires (desert, forest) are labelled and get their own emission factors.
 - Gridded population for a real "people reached".

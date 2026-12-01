@@ -1,0 +1,21 @@
+doc_id,order_date_ok,stage_action_ok,effective_ok,aqi_ok,note
+5530,1,1,1,1,
+5538,1,1,1,0,AQI null; order reports 400 at 4 PM and 428 at 8 PM
+5543,1,1,1,1,
+5546,1,1,1,,sports postponement; no stage change (correct: none)
+5549,1,1,1,1,
+5556,1,0,1,,revocation of Stage I missed (no action found; flagged for review); text layer garbled
+5559,1,1,1,1,
+5560,1,1,1,1,
+5568,1,1,1,1,Stage III and IV invoked in one order
+5575,1,1,1,1,
+5590,1,1,1,0,AQI 301 not in order ("below 300")
+5591,1,1,1,1,
+5599,1,1,1,0,AQI 301 is the stage range bound (forecast "301-400"), not a value
+5604,1,1,1,1,
+5607,1,0,1,,revised Stage III order: no action found (flagged for review)
+5610,1,1,1,1,
+5611,1,1,1,,corrigendum; no stage change (correct: none)
+5615,1,1,1,0,AQI 450 is the stage threshold ("AQI >450"); OCR page
+5618,1,1,1,0,AQI 201 is the category bound; no value in order
+25831,1,1,1,1,
