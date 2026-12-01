@@ -1,0 +1,6 @@
+doc_id,change,action,stage,checked_on,note
+5583,drop,invoke,3,2026-12-01,"Amendment dated 20.11.2024 to the GRAP schedule (p1: clause made mandatory for Delhi and four districts); no stage invoked or revoked"
+5582,drop,invoke,3,2026-12-01,"Order dated 25.11.2024 on schools continuing during GRAP (p2 says Stages III/IV are often invoked); no stage invoked or revoked"
+5578,add,revoke,3,2026-12-01,"Order dated 05.12.2024 revokes both orders, 17.11.2024 (Stage IV) and 14.11.2024 (Stage III), p1; extraction kept only Stage IV"
+5545,drop,invoke,2,2026-12-01,"Order dated 21.11.2025 moves measures between stages of the schedule (p4); no stage invoked or revoked"
+5545,drop,invoke,3,2026-12-01,"Same order as above"

@@ -317,7 +317,24 @@ Target machine: Windows + WSL2, 16 GB RAM, no GPU, 20-50 GB free disk.
 **Next**
 - Stage 5 (GRAP Ahead) uses `grap_order` stage/action/date as the target; hand-check the schedule tables before showing any rule on the map.
 
+## Stage 5 — GRAP Ahead (2026-12-01) — DONE
+Works
+- `uv run python -m model.grap_ahead` (one command): stage-in-force labels from the CAQM orders (4 hand fixes, `model/grap_label_fixes.csv`), backtest on 122 hindcast days x 3 leads, `docs/grap_ahead.md` track record, README block, today's outlook in `grap_outlook` / `grap_outlook_run`; `--refresh` fetches live inputs and new orders first.
+- Backtest (Brier, pooled over stages and leads, out of sample): model 0.055, persistence 0.050, CAMS-AQI 0.324. Model − persistence +0.005 (90%: −0.017 to +0.034) -> by the pre-registered rule **persistence ships**, and the page says so.
+- Model is better on Stages I–II (0.027/0.019 vs 0.050) and warned of 2 of 7 new invocations 1–3 days ahead (persistence: 0 by design); worse on Stages III–IV.
+- Map: GRAP button in the header (`web/grap.js`, `/api/grap-ahead`): stage in force with CAQM PDF + page, chance per stage for 3 days, method, backtest skill, "unofficial", stale warning.
+Thin
+- Two seasons, 2–3 invocations per stage; Stage IV only in 2024. Backtest only Oct–Nov (hindcast days).
+- CAMS reads about half the measured PM2.5 on Stage III/IV days, so the raw CAMS-AQI baseline almost never calls Stage III/IV.
+- Persistence probabilities shown are in-sample backtest frequencies.
+- Live outlook today used only the orders (persistence); live model inputs were stale (last ingest 28 Nov). `--refresh` not run in this session.
+- Map card not checked in a browser yet.
+Next
+- More hindcast days (Dec–Jan) and a third season, then re-run the same pre-registered comparison.
+- Stage 6 (LangGraph agent, claim checker, alerts).
+
 ## Later
+- GRAP Ahead: bias-correct CAMS against stations before the AQI threshold (a new baseline, register before testing).
 - Land-cover mask so non-crop fires (desert, forest) are labelled and get their own emission factors.
 - Gridded population for a real "people reached".
 - Geostationary fire data (Meteosat over the Indian Ocean, GEO-KOMPSAT-2A) to catch the 4–6 pm fires that polar satellites miss; check access and terms first.

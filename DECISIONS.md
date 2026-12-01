@@ -170,3 +170,13 @@ One line each: what — why — alternative.
 
 ## Speed-up before Stage 5 (2026-12-01)
 - Weather lookup: blend the two forecast hours over the whole grid once per time step, then 4 corner lookups per particle that fetch u, v, divergence for both bracketing levels at once; regular lat/lon axes indexed by arithmetic, not searchsorted. Wind lookup 200 → 75 ms and boundary-layer height 57 → 10 ms per 200k particles; one hindcast day 126 → about 100 s. Same physics; one test day (2025-11-10) differs from before by at most 0.01% (rounding order), so docs/validation.md was not re-run — alternative: numba kernel (no Python 3.15 wheel yet) or float32 fields (larger rounding change).
+
+## Stage 5 — GRAP Ahead (pre-registered 2026-12-01, before any model was fitted)
+- Target: highest GRAP stage in force in Delhi-NCR at the end of IST day d+1, d+2, d+3, from the extracted CAQM orders; invoke k raises the stage to k, revoke k lowers it to k-1. Orders checked by hand where the extraction was wrong (model/grap_label_fixes.csv, 4 orders in the backtest window) — alternative: verified rows only (would drop real stage changes).
+- Backtest window: the 122 hindcast days (1 Oct – 30 Nov 2024 and 2025), the only days with simulated smoke and forecast ventilation — alternative: Dec–Jan too, after more hindcasts.
+- Model: one cumulative logit (stage ≥ k), shared slopes, L2 1.0, features: stage in force yesterday, Delhi reference-station PM2.5 over the last 24 h, CAMS PM2.5, simulated fire smoke and ventilation on the target day, lead. Out-of-sample by leaving out one week at a time with a 3-day gap — alternative: leave one season out (2025 has no Stage IV, so stage IV can't be learnt from it).
+- Baselines: persistence (yesterday's stage stays) and CAMS-AQI threshold (CAMS day-mean PM2.5 -> CPCB AQI -> GRAP stage band).
+- Ship rule: the model ships only if its Brier score, pooled over stages and leads, is lower than the best baseline's AND the 90% week-block bootstrap interval of the difference is below 0. Otherwise the best baseline ships, and the page says so.
+- Result: model 0.055 vs persistence 0.050 Brier (difference +0.005, 90% −0.017 to +0.034) -> persistence ships, as pre-registered. Shown probability for persistence = backtest frequency of the stage still (or newly) in force at that lead, labelled in sample — alternative: 0/100%, which overstates certainty.
+- Live outlook stale rule follows the shipped method: persistence needs only the CAQM order list (checked within 24 h); the model would need fresh GFS, fires, stations and CAMS — alternative: one rule for both (would flag persistence stale for inputs it does not use).
+

@@ -618,6 +618,34 @@ def cluster(run_id: int, cluster_id: int):
     }  # fmt: skip
 
 
+
+@app.get("/api/grap-ahead")
+def grap_ahead():
+    """Latest GRAP Ahead outlook (unofficial): P(stage k or higher in force) per day, the stage
+    in force now with its CAQM order (PDF and page), and the backtest skill behind it."""
+    with db.connect() as conn:
+        try:
+            run = conn.execute(
+                "SELECT issued_at, method, stale, inputs, current, skill FROM grap_outlook_run"
+                " ORDER BY issued_at DESC LIMIT 1"
+            ).fetchone()
+        except Exception:  # table not made yet: model.grap_ahead has never run
+            run = None
+        if run is None:
+            raise HTTPException(404, "No GRAP outlook yet: run uv run python -m model.grap_ahead")
+        rows = conn.execute(
+            "SELECT target_day, lead_days, stage, prob FROM grap_outlook WHERE issued_at = %s"
+            " ORDER BY target_day, stage", (run[0],)
+        ).fetchall()  # fmt: skip
+    days: dict[str, dict] = {}
+    for day, lead, stage, prob in rows:
+        days.setdefault(str(day), {"day": str(day), "lead_days": lead, "p": {}})["p"][stage] = (
+            round(float(prob), 3)
+        )
+    return {"issued_at": iso(run[0]), "method": run[1], "stale": run[2], "inputs": run[3],
+            "current": run[4], "skill": run[5], "days": list(days.values()),
+            "label": "Unofficial. CAQM's Sub-Committee decides GRAP stages."}  # fmt: skip
+
 WEB = config.ROOT / "web"
 if (WEB / "index.html").exists():
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")

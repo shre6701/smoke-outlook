@@ -106,6 +106,23 @@ uv run python -m agent.grap_extract schedules
 - Schedules: 407 actions by stage, user type and agency, 346 with a verified quote. Not
   hand-checked yet; some stages are incomplete (Jul 2023 Stage IV, Oct 2023 Stage III, Sep 2024 Stage IV).
 
+## GRAP Ahead (Stage 5, unofficial)
+
+Chance that each GRAP stage is in force in Delhi-NCR 1, 2 and 3 days ahead, next to the stage in force now and the CAQM order (PDF and page) that set it. CAQM's Sub-Committee decides; this is unofficial.
+
+```bash
+uv run python -m model.grap_ahead              # backtest + docs/grap_ahead.md + this block + today's outlook
+uv run python -m model.grap_ahead --refresh    # first: live inputs (ingest.run) and new CAQM orders
+```
+
+- Labels: stage in force from the extracted orders, hand fixes in `model/grap_label_fixes.csv`.
+- Compared: a cumulative-logit model (stage yesterday, last-24 h station PM2.5, CAMS, simulated fire smoke, ventilation) against persistence and a CAMS-AQI threshold. The rule for which one ships was fixed before fitting (DECISIONS.md).
+- The map shows it under the **GRAP** button in the header (`/api/grap-ahead`).
+
+<!-- grap-ahead:start -->
+Shipped: **persistence (yesterday's stage stays)** (unofficial). Backtest Oct–Nov 2024 and 2025, Brier score (lower is better): model 0.055, persistence 0.050, cams_aqi 0.324. Model − best baseline +0.005 (90%: -0.017 to +0.034). Full track record: `docs/grap_ahead.md`.
+<!-- grap-ahead:end -->
+
 ## Live inputs (Stage 1)
 
 ```bash
