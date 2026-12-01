@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 
 from sim.constants import (
     HPBL_MIN_M,
@@ -19,7 +20,13 @@ def _frac(axis: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Lower index and weight of x on an ascending axis (clamped at both ends)."""
     if len(axis) == 1:
         return np.zeros(x.shape, dtype=np.intp), np.zeros(x.shape)
-    i = np.clip(np.searchsorted(axis, x, side="right") - 1, 0, len(axis) - 2)
+    step = (axis[-1] - axis[0]) / (len(axis) - 1)
+    if np.size(x) > 64 and np.allclose(np.diff(axis), step, rtol=1e-9, atol=0.0):
+        # Regular grid: index by arithmetic (several times faster than searchsorted). At an
+        # exact grid point rounding may pick the neighbouring cell; the value is the same.
+        i = np.clip(np.floor((x - axis[0]) / step).astype(np.intp), 0, len(axis) - 2)
+    else:
+        i = np.clip(np.searchsorted(axis, x, side="right") - 1, 0, len(axis) - 2)
     w = np.clip((x - axis[i]) / (axis[i + 1] - axis[i]), 0.0, 1.0)
     return i, w
 
@@ -46,9 +53,8 @@ class Met:
     def __post_init__(self):
         self._nk = self.u.shape[1]
         self._yx = len(self.lats) * len(self.lons)
-        self._u, self._v, self._h = self.u.ravel(), self.v.ravel(), self.hpbl.ravel()
-        self._z = None if self.z_agl is None else self.z_agl.ravel()
-        self._div = None  # horizontal divergence, built on first use (backward runs only)
+        self._div = None  # horizontal divergence, built on first use
+        self._slabs: dict[float, tuple] = {}  # fields blended to one time, a few kept
 
     def _divergence(self) -> np.ndarray:
         """Horizontal wind divergence (1/s) on the grid: how fast air spreads out sideways."""
@@ -57,9 +63,9 @@ class Met:
             if len(self.lons) > 1 and len(self.lats) > 1:
                 dudx = np.gradient(self.u.astype(float), self.lons, axis=3)
                 dvdy = np.gradient(self.v.astype(float) * cos, self.lats, axis=2)
-                self._div = ((dudx + dvdy) / (M_PER_DEG * cos)).astype(np.float32).ravel()
+                self._div = ((dudx + dvdy) / (M_PER_DEG * cos)).astype(np.float32)
             else:
-                self._div = np.zeros(self.u.size, dtype=np.float32)
+                self._div = np.zeros(self.u.shape, dtype=np.float32)
         return self._div
 
     def inside(self, lon, lat):
@@ -68,59 +74,72 @@ class Met:
             & (lat >= self.lats[0]) & (lat <= self.lats[-1])
         )  # fmt: skip
 
-    def _corners(self, t: float, lon, lat):
-        """The 8 (time, lat, lon) corners around each point: (time index, y*X+x, weight)."""
+    def _slab(self, t: float) -> tuple:
+        """All fields blended linearly to time t, over the whole grid (small: one time step).
+        Doing the time blend once per step, not once per particle, halves the lookups.
+        Laid out so one lookup gives everything a particle needs at a grid corner:
+          pair [yx*level, 3 (u, v, divergence), 2 (this level, the one above)]
+          z    [yx, pressure level] height above ground, or None
+          h    [yx] boundary-layer height"""
+        t = float(t)
+        if t in self._slabs:
+            return self._slabs[t]
+        ti, tw = _frac(self.times, np.array([t]))
+        i0, w1 = int(ti[0]), float(tw[0])
+        i1 = min(i0 + 1, len(self.times) - 1)
+
+        def blend(f):  # [time, (level,) lat, lon] -> [lat*lon, (level)]
+            a = f[i0].astype(float)
+            a = a if w1 == 0.0 else (1.0 - w1) * a + w1 * f[i1]
+            return a.reshape(a.shape[0], -1).T if a.ndim == 3 else a.ravel()
+
+        uvd = np.stack([blend(self.u), blend(self.v), blend(self._divergence())], axis=-1)
+        pair = sliding_window_view(uvd.reshape(-1, 3), 2, axis=0)
+        z = None if self.z_agl is None else np.ascontiguousarray(blend(self.z_agl))
+        out = (pair, z, blend(self.hpbl))
+        if len(self._slabs) >= 4:  # a step asks for t and t + dt; keep only recent times
+            self._slabs.pop(next(iter(self._slabs)))
+        self._slabs[t] = out
+        return out
+
+    def _corners(self, lon, lat):
+        """The 4 (lat, lon) corners around each point: (y*X+x, weight)."""
         nx = len(self.lons)
-        ti, tw = _frac(self.times, np.array([float(t)]))
-        t0, t1 = int(ti[0]), min(int(ti[0]) + 1, len(self.times) - 1)
         yi, yw = _frac(self.lats, lat)
         xi, xw = _frac(self.lons, lon)
-        out = []
-        for tt, wt in ((t0, 1.0 - float(tw[0])), (t1, float(tw[0]))):
-            if wt == 0.0:
-                continue
-            for dy, wy in ((0, 1 - yw), (1, yw)):
-                for dx, wx in ((0, 1 - xw), (1, xw)):
-                    out.append((tt, (yi + dy) * nx + xi + dx, wt * wy * wx))
-        return out
+        return [((yi + dy) * nx + xi + dx, wy * wx)
+                for dy, wy in ((0, 1 - yw), (1, yw))
+                for dx, wx in ((0, 1 - xw), (1, xw))]  # fmt: skip
 
     def pbl(self, t: float, lon, lat):
         """Boundary-layer height (m) at time t (s) and positions, floored at HPBL_MIN_M."""
+        h = self._slab(t)[2]
         out = 0.0
-        for tt, yx, w in self._corners(t, lon, lat):
-            out = out + w * self._h[tt * self._yx + yx]
+        for yx, w in self._corners(lon, lat):
+            out = out + w * h[yx]
         return np.maximum(out, HPBL_MIN_M)
 
     def wind(self, t: float, lon, lat, z, with_divergence: bool = False):
         """u, v (m/s) at time t (s), positions and heights z (m above ground).
         With with_divergence, also the horizontal divergence (1/s) at the same points."""
-        dfield = self._divergence() if with_divergence else None
-        corners = self._corners(t, lon, lat)
-        nk, yx_n = self._nk, self._yx
-        if self._z is None:
+        pair, zf, _ = self._slab(t)
+        corners = self._corners(lon, lat)
+        nk = self._nk
+        if zf is None:
             zi, zw = _frac(self.heights, z)
         else:  # local height of each pressure level, then the bracket around z
-            npl = nk - 1
-            lev = [0.0] * npl
-            for tt, yx, w in corners:
-                base = tt * npl * yx_n + yx
-                for k in range(npl):
-                    lev[k] = lev[k] + w * self._z[base + k * yx_n]
-            hts = np.stack([np.full(np.shape(z), self.heights[0]), *lev])
-            zi = sum((z >= hts[k]).astype(np.intp) for k in range(1, npl))
-            rows = np.arange(len(zi))
-            lower, upper = hts[zi, rows], hts[zi + 1, rows]
+            lev = sum(w[:, None] * zf[yx] for yx, w in corners)  # [point, pressure level]
+            hts = np.concatenate([np.full((len(z), 1), self.heights[0]), lev], axis=1)
+            zi = (z[:, None] >= lev[:, : nk - 2]).sum(axis=1)  # 0 .. nk-2
+            lower = np.take_along_axis(hts, zi[:, None], axis=1)[:, 0]
+            upper = np.take_along_axis(hts, zi[:, None] + 1, axis=1)[:, 0]
             zw = np.clip((z - lower) / np.maximum(upper - lower, 1.0), 0.0, 1.0)
-        u = v = d = 0.0
-        for tt, yx, w in corners:
-            for dz, wz in ((0, 1 - zw), (1, zw)):
-                idx = (tt * nk + np.minimum(zi + dz, nk - 1)) * yx_n + yx
-                ww = w * wz
-                u = u + ww * self._u[idx]
-                v = v + ww * self._v[idx]
-                if dfield is not None:
-                    d = d + ww * dfield[idx]
-        return (u, v, d) if with_divergence else (u, v)
+        acc = 0.0
+        for yx, w in corners:  # zi <= nk-2, so the level above is in the same column
+            blk = pair[yx * nk + zi]  # [point, 3, 2]
+            acc = acc + blk[..., 0] * (w * (1 - zw))[:, None] + blk[..., 1] * (w * zw)[:, None]
+        u, v = acc[:, 0], acc[:, 1]
+        return (u, v, acc[:, 2]) if with_divergence else (u, v)
 
 
 def from_netcdf(paths: list[Path], t0: np.datetime64 | None = None) -> Met:
