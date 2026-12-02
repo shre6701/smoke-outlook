@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 
+import numpy as np
 import requests
 
 from ingest import config
@@ -146,6 +147,13 @@ def ingest_cycle(conn, init: datetime, step_hours: int, max_fxx: int = MAX_FXX) 
     levels = ds.sizes.get("isobaricInhPa", 0)
     if variables != VARIABLES or levels != len(LEVELS):
         raise RuntimeError(f"GFS subset incomplete: vars={variables} levels={levels}")
+    gaps = {v: str(ds.valid_time.values[np.isnan(ds[v].values).reshape(len(hours), -1).any(1)][0])
+            for v in variables if np.isnan(ds[v].values).any()}  # fmt: skip
+    if gaps:  # e.g. a half-downloaded GRIB left by an interrupted run: drop it, retry next time
+        for f in (RAW_DIR / "gfs").rglob("*"):
+            if f.is_file():
+                f.unlink()
+        raise RuntimeError(f"GFS {init:%Y-%m-%d %HZ} has missing values, not stored: {gaps}")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / f"gfs_{init:%Y%m%d_%H}_{TAG}_f{max_fxx:03d}.nc"
     old = conn.execute("SELECT path FROM gfs_cycle WHERE init_time = %s", (init,)).fetchone()

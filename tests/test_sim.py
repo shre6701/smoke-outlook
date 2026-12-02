@@ -215,8 +215,16 @@ def test_six_pressure_levels_bracket_the_particle_height():
     z = np.empty((nt, 6, ny, nx), np.float32)
     for k, h in enumerate([300.0, 500.0, 750.0, 1000.0, 1450.0, 3000.0]):
         z[:, k] = h
-    six = Met(times=m.times, lats=m.lats, lons=m.lons, u=u, v=np.zeros_like(u), hpbl=m.hpbl,
-              z_agl=z, heights=np.array([10.0, 323.0, 540.0, 762.0, 988.0, 1457.0, 3012.0]))
+    six = Met(
+        times=m.times,
+        lats=m.lats,
+        lons=m.lons,
+        u=u,
+        v=np.zeros_like(u),
+        hpbl=m.hpbl,
+        z_agl=z,
+        heights=np.array([10.0, 323.0, 540.0, 762.0, 988.0, 1457.0, 3012.0]),
+    )
     pos = (np.array([75.1]), np.array([30.1]))
     assert six.wind(0.0, *pos, np.array([400.0]))[0][0] == pytest.approx(4.5, rel=1e-4)
     assert six.wind(0.0, *pos, np.array([155.0]))[0][0] == pytest.approx(1.5, rel=1e-4)
@@ -426,3 +434,34 @@ def test_fire_guess_backtest_scores():
     by = {(r["method"], r["lead"]): r["area_error"] for r in rows}
     assert by[("mean of last 2 days", 1)] < by[("repeat last day", 1)]
     assert best_method(rows) in METHODS
+
+
+def _gfs_file(path, levels, start, n=3):
+    import xarray as xr
+
+    t = np.array([np.datetime64(start) + np.timedelta64(3 * i, "h") for i in range(n)])
+    lat, lon = np.array([28.0, 29.0]), np.array([77.0, 78.0])
+    shape3, shape4 = (n, 2, 2), (n, len(levels), 2, 2)
+    xr.Dataset(
+        {"u10": (("valid_time", "latitude", "longitude"), np.ones(shape3)),
+         "v10": (("valid_time", "latitude", "longitude"), np.zeros(shape3)),
+         "hpbl": (("valid_time", "latitude", "longitude"), np.full(shape3, 500.0)),
+         "u": (("valid_time", "isobaricInhPa", "latitude", "longitude"), np.full(shape4, 5.0)),
+         "v": (("valid_time", "isobaricInhPa", "latitude", "longitude"), np.zeros(shape4))},
+        coords={"valid_time": t, "isobaricInhPa": np.array(levels, dtype=float),
+                "latitude": lat, "longitude": lon},
+    ).to_netcdf(path)  # fmt: skip
+
+
+def test_cycles_with_three_and_six_levels_join_on_the_model_levels(tmp_path):
+    from sim.met import from_netcdf
+
+    old, new = tmp_path / "old.nc", tmp_path / "new.nc"
+    _gfs_file(old, [925, 850, 700], "2026-11-28T06")
+    _gfs_file(new, [975, 950, 925, 900, 850, 700], "2026-11-28T12")
+    m = from_netcdf([old, new])
+    assert m.u.shape[1] == 4 and np.isfinite(m.u).all()  # 10 m + 3 levels, no NaN fill
+    bad = tmp_path / "bad.nc"
+    _gfs_file(bad, [925, 850], "2026-11-28T00")
+    with pytest.raises(ValueError, match="lacks wind levels"):
+        from_netcdf([bad, new])
