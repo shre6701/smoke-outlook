@@ -649,6 +649,17 @@ def grap_ahead():
             "current": run[4], "skill": run[5], "days": list(days.values()),
             "label": "Unofficial. CAQM's Sub-Committee decides GRAP stages."}  # fmt: skip
 
+
+@app.get("/api/city-air/{name}")
+def city_air(name: str):
+    """In-city hot spots (Stage 6b): stations near the city ranked worst-first, measured only."""
+    from model import city_air as ca
+
+    _receptor(name)
+    with db.connect() as conn:
+        return ca.city_air(conn, name)
+
+
 WEB = config.ROOT / "web"
 if (WEB / "index.html").exists():
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")

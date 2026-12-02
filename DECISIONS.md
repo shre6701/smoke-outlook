@@ -179,4 +179,6 @@ One line each: what — why — alternative.
 - Ship rule: the model ships only if its Brier score, pooled over stages and leads, is lower than the best baseline's AND the 90% week-block bootstrap interval of the difference is below 0. Otherwise the best baseline ships, and the page says so.
 - Result: model 0.055 vs persistence 0.050 Brier (difference +0.005, 90% −0.017 to +0.034) -> persistence ships, as pre-registered. Shown probability for persistence = backtest frequency of the stage still (or newly) in force at that lead, labelled in sample — alternative: 0/100%, which overstates certainty.
 - Live outlook stale rule follows the shipped method: persistence needs only the CAQM order list (checked within 24 h); the model would need fresh GFS, fires, stations and CAMS — alternative: one rule for both (would flag persistence stale for inputs it does not use).
-
+- In-city hot spots use measured stations only, ranked per station with no interpolation; a station speaks for 5 km — alternative: kriging a surface, rejected (too few stations outside Delhi, would invent values).
+- Reference monitors and low-cost sensors are ranked in separate lists so a faulty low-cost sensor cannot top the "worst" list — alternative: one list with a label only.
+- City radius 35 km for Delhi (NCR core towns), 20 km elsewhere — alternative: city boundary polygons (not in the data yet).

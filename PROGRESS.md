@@ -333,6 +333,29 @@ Next
 - More hindcast days (Dec–Jan) and a third season, then re-run the same pre-registered comparison.
 - Stage 6 (LangGraph agent, claim checker, alerts).
 
+## Stage 6b — In-city hot spots (2026-12-03) — DONE
+**Works**
+- `model/city_air.py` + `/api/city-air/{city}`: stations within 35 km (Delhi) / 20 km (others), latest PM2.5 within 6 h, worst-first; reference monitors and low-cost sensors listed apart; stale ones counted, not shown; India AQI band, guidance in English and Hindi, reading time and source on every row.
+- Map: stations coloured by India AQI band (legend too); "Worst areas now" in the My city card; click a station row to fly to it. Nothing is painted between stations.
+- Coverage per city (`uv run python -m model.city_air`); a station speaks for about 5 km:
+
+Station coverage, 2026-12-02 23:55 UTC (fresh = reading within 6 h)
+
+| City | Radius | Stations | Fresh ref. | Fresh low-cost | Median age | Area within 5 km | Thin |
+|---|---|---|---|---|---|---|---|
+| Delhi | 35 km | 78 | 59 | 17 | 1.7 h | 59% | 2 station(s) not reporting |
+| Chandigarh | 20 km | 4 | 3 | 0 | 1.7 h | 14% | 14% of the city is within 5 km of a fresh station; 1 station(s) not reporting |
+| Amritsar | 20 km | 1 | 1 | 0 | 1.9 h | 6% | only 1 fresh reference monitor; 6% of the city is within 5 km of a fresh station |
+| Lucknow | 20 km | 6 | 6 | 0 | 1.7 h | 26% | 26% of the city is within 5 km of a fresh station |
+
+**Thin**
+- History is only as dense as the ingest runs: keep `uv run python -m ingest.run --only openaq --every 60` running for an hourly history (nothing runs it automatically before Stage 7).
+- Chandigarh, Amritsar and Lucknow: most of the city is more than 5 km from a fresh station. Amritsar has one monitor.
+- One-hour values are compared with 24-hour index ranges (stated on the card). data.gov.in is not used (often down; 24 h averages).
+- Hindi text not checked by a native speaker; the headless test browser had no Devanagari font.
+
+**Next:** Stage 6 (LangGraph agent, alerts), or Stage 7 (automatic refresh) when v3 starts.
+
 ## Later
 - GRAP Ahead: bias-correct CAMS against stations before the AQI threshold (a new baseline, register before testing).
 - Land-cover mask so non-crop fires (desert, forest) are labelled and get their own emission factors.
