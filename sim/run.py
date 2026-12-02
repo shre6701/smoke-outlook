@@ -37,23 +37,25 @@ AGREE = (0.67, 1.5)  # forward/backward ratio outside this = low confidence for 
 MIN_ROW_UGM3 = 1e-4  # smaller cluster-hour contributions are not stored row by row
 
 
-def observed_now(conn, now: datetime, rec: Receptor) -> tuple[float, int, bool] | None:
-    """Median measured PM2.5 (all sources of pollution) in the receptor box over the last 3 h:
-    (µg/m³, stations, reference-grade?). Reference monitors are used when any report."""
+def observed_now(conn, now: datetime, rec: Receptor, window_h: float = 3.0
+                 ) -> tuple[float, int, bool, datetime] | None:  # fmt: skip
+    """Median measured PM2.5 (all sources of pollution) in the receptor box over the last
+    `window_h` hours: (µg/m³, stations, reference-grade?, newest reading time). Reference
+    monitors are used when any report."""
     row = conn.execute(
         """
         SELECT s.is_reference, percentile_cont(0.5) WITHIN GROUP (ORDER BY r.value),
-               count(DISTINCT (r.source, r.station_id))
+               count(DISTINCT (r.source, r.station_id)), max(r.observed_at)
         FROM station_reading r JOIN station s USING (source, station_id)
         WHERE r.parameter = 'pm25' AND r.observed_at > %s AND r.observed_at <= %s
           AND r.published_at <= %s
           AND s.geom && ST_MakeEnvelope(%s, %s, %s, %s, 4326)
         GROUP BY s.is_reference ORDER BY s.is_reference DESC LIMIT 1
         """,
-        (now - timedelta(hours=3), now, now, rec.lon - rec.half_box, rec.lat - rec.half_box,
+        (now - timedelta(hours=window_h), now, now, rec.lon - rec.half_box, rec.lat - rec.half_box,
          rec.lon + rec.half_box, rec.lat + rec.half_box),
     ).fetchone()  # fmt: skip
-    return (float(row[1]), int(row[2]), bool(row[0])) if row else None
+    return (float(row[1]), int(row[2]), bool(row[0]), row[3]) if row else None
 
 
 def weak_cities(check: dict) -> list[str]:

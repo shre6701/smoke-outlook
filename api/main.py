@@ -395,7 +395,9 @@ def receptor(run_id: int, name: str):
         from sim.engine import Receptor
         from sim.run import observed_now
 
-        obs = observed_now(conn, datetime.now(UTC), Receptor(name, lat, lon))
+        # Same freshness limit as the data-freshness panel, with the reading time shown.
+        obs = observed_now(conn, datetime.now(UTC), Receptor(name, lat, lon),
+                           window_h=STALE_HOURS["stations_in"])
         cams = conn.execute(
             "SELECT observed_at, pm25_ugm3 FROM cams_forecast WHERE receptor = %s AND "
             "published_at = (SELECT max(published_at) FROM cams_forecast WHERE receptor = %s) "
@@ -417,7 +419,8 @@ def receptor(run_id: int, name: str):
         "whatif": [round(r[4] or 0, 3) for r in series],
         "measured_now": None if not obs else
             {"pm25": round(obs[0]), "stations": obs[1], "reference": obs[2],
-             "note": "all pollution sources, last 3 hours"},
+             "observed_at": iso(obs[3]),
+             "note": f"all pollution sources, last {STALE_HOURS['stations_in']} hours"},
         "cams": {"note": "CAMS model forecast of total PM2.5 (Copernicus, via Open-Meteo)",
                  "times": [iso(r[0]) for r in cams], "pm25": [round(r[1], 1) for r in cams]},
         "top_clusters": [
