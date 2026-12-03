@@ -410,7 +410,7 @@ async function loadTargeting(cropOnly = false) {
 }
 
 async function loadLedger() {
-  const L = await json(`ledger/${S.meta.run_id}`);
+  const [L, CL] = await Promise.all([json(`ledger/${S.meta.run_id}`), json("claims").catch(() => null)]);
   const cities = [...new Set(L.rows.map((r) => r.receptor))];
   // Indian states first (A–Z), then neighbouring countries in a fixed order; never by rank.
   const srcName = (r) => (r.source === "IN" ? `${r.state ?? "state unknown"}, India` : (NAMES[r.source] ?? r.source));
@@ -432,7 +432,10 @@ async function loadLedger() {
     ${cities.map(block).join("")}
     <details><summary class="fine">Table view</summary><table><thead><tr><th>City</th><th>Day</th><th>Source</th><th class="num">Share</th><th class="num">Range</th></tr></thead><tbody>
     ${L.rows.map((r) => `<tr><td>${esc(r.receptor)}</td><td>${r.day}</td><td>${esc(srcName(r))}</td><td class="num">${pct(r.share)}</td><td class="num">${pct(r.share_min)}–${pct(r.share_max)}</td></tr>`).join("")}
-    </tbody></table></details>`;
+    </tbody></table></details>
+    ${CL && CL.items.length ? `<h3>Claims checked</h3><p class="fine">${esc(CL.note)}</p><ol class="claims">${CL.items.map((c) => `<li><span class="badge ${c.rating === "consistent" ? "ok" : c.rating === "not consistent" ? "warn" : "quiet"}">${esc(c.rating)}</span>
+      <q>${esc(c.quote)}</q> — ${esc(c.said_by)}, ${esc(c.said_on)} (${esc(c.city)}) <a href="${esc(c.url)}" target="_blank" rel="noopener">source</a>
+      <p class="fine">${esc(c.reasoning)}</p></li>`).join("")}</ol>` : ""}`;
 }
 
 function chart(d) {

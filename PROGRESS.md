@@ -372,7 +372,13 @@ Station coverage, 2026-12-02 23:55 UTC (fresh = reading within 6 h)
 - Question sent by POST, not logged or stored. If no rule matches the stage asked, it says so in plain words ("does NOT mean it is allowed") and shows the schedule pages.
 - Thin: keyword search, English only; the Sep 2026 schedule has no machine-read Stage III construction rules (extraction gap), so that answer leans on page search; schedule tables still not hand-checked.
 
-**Still to do:** claim checker with approval (search-only, same rule); in-app profile (minimal data); web push alerts EN/HI on a real phone.
+**Step 4 done: claim checker** (`agent/claims.py`, `agent/claims.csv`, `/api/claims`, "Claims checked" in the Sources tab)
+- Hand-curated claims (who, when, URL, exact words), rated by fixed rules (no LLM): share of ALL pollution -> can't tell (fire-smoke amounts not validated); share of FIRE smoke from a country -> hindcast ledger (one run per day, first 24 h) widened by the median forecast-to-forecast change.
+- 5 drafts: 4 CPCB bulletins quoting IITM (14/19/24/26 Nov 2024, 33% -> 6% of Delhi PM2.5): can't tell. The Pioneer, early Nov 2025, Pakistan crop-fire smoke reaching Delhi-NCR: consistent (Pakistan 0–32% of simulated fire smoke, mean 9%, over 8 days).
+- Nothing is published until `uv run python -m agent.claims --approve ID`; a changed rating drops the approval.
+- Thin: claim wording for the CPCB bulletins comes from search snippets (PDF download was not possible here): check each PDF before approving. Pioneer date is approximate. "Adds to" read as ≥10% of fire smoke (our threshold). Hindcasts are country-level only, so claims about an Indian state can't be rated yet.
+
+**Still to do:** in-app profile (minimal data); web push alerts EN/HI on a real phone.
 
 ## Later
 - GRAP Ahead: bias-correct CAMS against stations before the AQI threshold (a new baseline, register before testing).

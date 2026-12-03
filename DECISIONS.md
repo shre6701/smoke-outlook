@@ -188,3 +188,5 @@ One line each: what — why — alternative.
 - Brief uses the same measured value as the city card (median of readings in the city box, last 6 h) so the two never disagree.
 - In-app Q&A is search-only (no LLM): user questions are user data and never go to the trial endpoint — alternative: a paid production provider (needs approval, Stage 8) or fixed question buttons.
 - Questions are sent by POST so they never appear in access logs, and are not stored.
+- Claim checker uses fixed rules against the ledger, no LLM; claims about the share of ALL pollution are always "can't tell" because fire-smoke amounts are not validated — alternative: rate them against the simulated amounts (would call true claims false).
+- Claim ratings are drafts until a person approves; re-rating with a different result clears the approval.

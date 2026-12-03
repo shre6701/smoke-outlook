@@ -666,6 +666,22 @@ def brief():
                     "number is checked against them. Unofficial."}  # fmt: skip
 
 
+@app.get("/api/claims")
+def claims():
+    """Claims about where Indian cities' smoke comes from, rated against the ledger. Only
+    ratings a person has approved are published."""
+    from agent import claims as cl
+
+    with db.connect() as conn:
+        items = cl.published(conn)
+    return {"items": items,
+            "note": "Claims by officials and media, with their source, rated against our "
+                    "simulated ledger by fixed rules (no AI): consistent / not consistent / "
+                    "can't tell. A rating checks the claim against the simulation, not the "
+                    "other way round; the simulation has known limits. Published only after "
+                    "a person approved it."}  # fmt: skip
+
+
 @app.post("/api/ask")
 def ask(body: dict):
     """Question -> cited items, by search only (no LLM). POST so the question never appears in

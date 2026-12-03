@@ -160,3 +160,8 @@ a { color: #9ec5f4; }
 .air .guide { border-left: 3px solid var(--warning, #fab219); padding-left: 8px; }
 .air h3.fine { margin: 8px 0 0; font-weight: 600; }
 .link { background: none; border: 0; padding: 0; color: var(--in, #3987e5); cursor: pointer; font: inherit; text-decoration: underline; }
+
+/* Stage 6: claims checked */
+.claims { padding-left: 18px; }
+.claims li { margin: 10px 0; }
+.claims q { font-style: italic; }
