@@ -13,12 +13,16 @@
 <body>
   <div id="map" aria-label="Map of simulated fire smoke"></div>
 
+  <div id="veil" aria-live="polite"><div class="veil-in"><div class="mark" aria-hidden="true"></div>
+    <strong>Smoke Outlook</strong><span id="veil-text">Loading the latest simulation…</span></div></div>
+
   <header id="top">
-    <strong>Smoke Outlook</strong>
+    <span class="mark" aria-hidden="true"></span><strong>Smoke Outlook</strong>
     <span id="label" class="badge">loading…</span>
     <span class="badge quiet">Unofficial</span>
+    <button id="btn-3d" aria-pressed="false" title="Tilt the map and show smoke height and fire power in 3D">3D view</button>
     <button id="btn-layers" class="only-small" aria-controls="layers">Layers</button>
-    <button id="btn-info" class="only-small" aria-controls="side">Tables</button>
+    <button id="btn-info" class="only-small" aria-controls="side">My city</button>
   </header>
 
   <aside id="layers" aria-label="Map layers">
@@ -42,18 +46,21 @@
 
   <aside id="side" aria-label="Tables and details">
     <nav role="tablist">
-      <button role="tab" data-tab="target" aria-selected="true">Targeting</button>
-      <button role="tab" data-tab="ledger">Ledger</button>
+      <button role="tab" data-tab="city" aria-selected="true">My city</button>
+      <button role="tab" data-tab="ledger">Sources</button>
+      <button role="tab" data-tab="target">Fires</button>
       <button role="tab" data-tab="detail">Details</button>
     </nav>
-    <section id="tab-target"></section>
+    <section id="tab-city"><p class="fine">Loading your city…</p></section>
+    <section id="tab-target" hidden></section>
     <section id="tab-ledger" hidden></section>
     <section id="tab-detail" hidden><p class="fine">Click a city or a fire on the map.</p></section>
   </aside>
 
   <footer id="timebar">
     <button id="play" aria-label="Play or pause">▶</button>
-    <input id="slider" type="range" min="0" max="1" step="1" value="0" aria-label="Time">
+    <button id="speed" aria-label="Playback speed" title="Playback speed">1×</button>
+    <div id="track"><input id="slider" type="range" min="0" max="1" step="1" value="0" aria-label="Time"><div id="ticks" aria-hidden="true"></div></div>
     <div id="clock"><b id="t-utc">–</b><span id="t-local"></span><span id="t-rel" class="badge quiet"></span></div>
   </footer>
   <div id="tip" role="status"></div>

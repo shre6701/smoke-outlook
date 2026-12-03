@@ -24,7 +24,13 @@ const S = {
   meta: null, frame: 0, playing: false, show: { particles: true, field: true, whatif: false, fires: true, wind: false, pbl: false, stations: true },
   field: null, whatif: null, tracks: null, fires: null, stations: null, wind: {}, pbl: null,
   windLevel: "10m", windParts: null, footprint: null, selected: null,
+  three: false, speed: 1, city: {}, air: {}, myCity: null,
 };
+const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// 3D view: heights are drawn about 4x taller than real (near-ground smoke sits in the lowest
+// 1-1.5 km, higher smoke around 3 km) so the layering can be seen at this map scale.
+const Z_LOW = 3500, Z_HIGH = 12000; // drawn height in metres of near-ground and higher smoke
+const N_COLUMNS = 120; // 3D: only the strongest fire clusters get a column, the rest stay dots
 let map, overlay;
 
 // ---------- time helpers ----------
@@ -32,8 +38,8 @@ const tMs = (i) => Date.parse(S.meta.times[Math.max(0, Math.min(S.meta.times.len
 function clock() {
   const i = Math.round(S.frame), t = new Date(tMs(i)), now = Date.parse(S.meta.started_at);
   const f = (zone) => t.toLocaleString("en-GB", { timeZone: zone, weekday: "short", hour: "2-digit", minute: "2-digit" });
-  $("t-utc").textContent = `${f("UTC")} UTC`;
-  $("t-local").textContent = `${f("Asia/Kolkata")} IST · ${f("Asia/Karachi")} PKT`;
+  $("t-utc").textContent = `${f("Asia/Kolkata")} IST`;
+  $("t-local").textContent = `${f("UTC")} UTC`;
   const h = Math.round((t - now) / 36e5);
   $("t-rel").textContent = h === 0 ? "run time" : h < 0 ? `${-h} h before run` : `forecast +${h} h`;
   $("slider").value = i;
@@ -118,10 +124,12 @@ function particleLayers() {
     const k0 = f0 * n + p, k1 = s1 ? f1 * n + p : k0;
     const x = b.west + (lon[k0] + (lon[k1] - lon[k0]) * a) * dx;
     const y = b.south + (lat[k0] + (lat[k1] - lat[k0]) * a) * dy;
-    (assumed[p] ? out.what : s0 === 1 ? out.low : out.high).push(x, y);
+    // 3D: a steady pseudo-random height per particle inside its layer (near ground or higher up)
+    const z = S.three ? (s0 === 1 ? Z_LOW : Z_HIGH) * (0.35 + ((p * 7919) % 1000) / 1000) : 0;
+    (assumed[p] ? out.what : s0 === 1 ? out.low : out.high).push(x, y, z);
   }
   const mk = (id, arr, color, r) => new deck.ScatterplotLayer({
-    id, data: { length: arr.length / 2, attributes: { getPosition: { value: new Float32Array(arr), size: 2 } } },
+    id, data: { length: arr.length / 3, attributes: { getPosition: { value: new Float32Array(arr), size: 3 } } },
     getFillColor: color, getRadius: r, radiusUnits: "pixels", stroked: false, pickable: false,
   });
   return [mk("p-high", out.high, [205, 226, 251, 70], 1.6), mk("p-low", out.low, [205, 226, 251, 200], 2.2),
@@ -145,7 +153,15 @@ function fireLayer() {
   if (!f) return [];
   S.fireRows ??= f.id.map((id, i) => ({ id, lon: f.lon[i], lat: f.lat[i], frp: f.frp_mw[i], events: f.events[i], country: f.country[i], region: f.region[i], type: f.fire_type?.[i] }));
   const rows = S.fireRows;
-  return [new deck.ScatterplotLayer({
+  S.topFires ??= [...rows].sort((a, b) => b.frp - a.frp).slice(0, N_COLUMNS);
+  const top = S.topFires[0]?.frp || 1;
+  const cols = !S.three ? [] : [new deck.ColumnLayer({
+    id: "fire-cols", data: S.topFires, diskResolution: 8, radius: 1400, extruded: true, material: false,
+    getPosition: (d) => [d.lon, d.lat], getElevation: (d) => 2500 + 22000 * Math.sqrt(d.frp / top),
+    getFillColor: (d) => (S.selected === d.id ? [255, 233, 168, 240] : [233, 138, 40, 120 + Math.round(110 * Math.sqrt(d.frp / top))]),
+    updateTriggers: { getFillColor: S.selected },
+  })];
+  return [...cols, new deck.ScatterplotLayer({
     id: "fires", data: rows, getPosition: (d) => [d.lon, d.lat], getRadius: (d) => 2 + Math.sqrt(d.frp) * 0.35,
     radiusUnits: "pixels", radiusMaxPixels: 13, getFillColor: (d) => (S.selected === d.id ? [255, 233, 168, 255] : [201, 133, 0, 150]),
     stroked: false, pickable: true,
@@ -163,10 +179,10 @@ function stationLayer() {
   return [new deck.ScatterplotLayer({
     id: "stations", data: rows, getPosition: (d) => [d.lon, d.lat], radiusUnits: "pixels",
     getRadius: (d) => (d.ref ? 5 : 3.2), stroked: true, lineWidthMinPixels: 1,
-    getFillColor: (d) => (d.stale ? [0, 0, 0, 0] : [...ramp(ORANGE, d.pm / 300), 235]),
+    getFillColor: (d) => (d.stale ? [0, 0, 0, 0] : [...hexRgb(band(d.pm)[2]), 235]),
     getLineColor: (d) => (d.stale ? [143, 142, 134, 255] : d.ref ? [240, 239, 236, 255] : [26, 26, 25, 255]),
     pickable: true,
-    onHover: ({ object: d, x, y }) => tip(d && `${esc(d.name)}<br>${d.stale ? `No recent reading (last ${Math.round(d.age)} h ago)` : `Measured PM2.5 ${d.pm} µg/m³ · ${d.age} h ago`}<br>${d.ref ? "Reference monitor" : "Low-cost sensor (less accurate)"}`, x, y),
+    onHover: ({ object: d, x, y }) => tip(d && `${esc(d.name)}<br>${d.stale ? `No recent reading (last ${Math.round(d.age)} h ago)` : `Measured PM2.5 ${d.pm} µg/m³ (${band(d.pm)[1]}) · ${d.age} h ago`}<br>${d.ref ? "Reference monitor" : "Low-cost sensor (less accurate)"}`, x, y),
   })];
 }
 
@@ -215,7 +231,7 @@ function render() {
   const now = performance.now(), dt = now - lastTick;
   lastTick = now;
   if (S.playing) {
-    S.frame += dt / 450; // one hour of simulation every 0.45 s
+    S.frame += (dt / 450) * S.speed; // one hour of simulation every 0.45 s at 1×
     if (S.frame >= S.meta.times.length - 1) S.frame = 0;
     clock();
   }
@@ -238,7 +254,7 @@ function tip(html, x, y) {
 // ---------- panels ----------
 function tab(name) {
   for (const b of document.querySelectorAll("[role=tab]")) b.setAttribute("aria-selected", b.dataset.tab === name);
-  for (const n of ["target", "ledger", "detail"]) $(`tab-${n}`).hidden = n !== name;
+  for (const n of ["city", "target", "ledger", "detail"]) $(`tab-${n}`).hidden = n !== name;
   $("side").classList.add("open");
 }
 const key = (c) => `<i class="key" style="background:${C[c] ?? C.other}"></i>`;
@@ -252,6 +268,128 @@ const skillTable = (k) => !k ? "" : `<h2>How well it did in past seasons</h2>
     ${k.seasons.map((q) => `<tr><td>${q.season}</td><td class="num">${q.days ?? ""}</td><td class="num">${num2(q.change_corr)}</td><td class="num">${num2(q.spike_auc)}</td><td class="num">${num2(q.cams_spike_auc)}</td><td>${esc(q.verdict)}${(q.reference_share ?? 1) < 0.5 ? " (low-cost sensors)" : ""}</td></tr>`).join("")}</tbody></table>
     <p class="fine">One run per day, 1 Oct – 30 Nov, using only data published before each run. Rise match: rank correlation of simulated and measured day-to-day change (1 = perfect, 0 = none). Spike score: how well a simulated rise picks out the biggest measured rises (1 = perfect, 0.5 = coin toss); CAMS = the same score for the Copernicus forecast of total PM2.5. Stations measure all pollution; the model has fire smoke only. Amounts are not validated.</p>`;
 const range = (lo, hi) => `<span class="fine">${pct(lo)}–${pct(hi)}</span>`;
+
+// ---------- My city: the plain-language card ----------
+// Bands and health wording: National Air Quality Index, PM2.5 24-hour breakpoints and
+// "associated health impacts", Government of India (Press Information Bureau) release on the index launch.
+const NAQI_SRC = "https://www.pib.gov.in/newsite/printrelease.aspx?relid=110654";
+const NAQI = [
+  [30, "Good", "#4caf7a", "Minimal impact."],
+  [60, "Satisfactory", "#a3c853", "May cause minor breathing discomfort to sensitive people."],
+  [90, "Moderately polluted", "#f1c232", "May cause breathing discomfort to people with lung disease such as asthma, and discomfort to people with heart disease, children and older adults."],
+  [120, "Poor", "#f08a34", "May cause breathing discomfort to people on prolonged exposure, and discomfort to people with heart disease."],
+  [250, "Very poor", "#e04b3f", "May cause respiratory illness to the people on prolonged exposure. Effect may be more pronounced in people with lung and heart diseases."],
+  [Infinity, "Severe", "#b0306a", "May cause respiratory impact even on healthy people, and serious health impacts on people with lung/heart disease. The health impacts may be experienced even during light physical activity."],
+];
+const band = (pm) => NAQI.find((b) => pm <= b[0]);
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const istHour = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", weekday: "long", hour: "numeric", hour12: true });
+
+// Trend of simulated fire smoke: next 24 h against the last 24 h. Words only, because the
+// absolute amounts are not validated.
+function smokeTrend(d) {
+  const now = Math.max(0, d.times.findIndex((t) => Date.parse(t) >= Date.parse(d.started_at)));
+  const next = d.pm25.slice(now, now + 25), prev = d.pm25.slice(Math.max(0, now - 24), now);
+  const top = Math.max(...d.high, 0), a = mean(next), b = mean(prev);
+  let k = "same", text = "About the same as the last 24 hours";
+  if (top <= 0 || Math.max(a, b) < 0.02 * top) { k = "none"; text = "Almost no fire smoke"; }
+  else if (a > 1.25 * b) { k = "up"; text = "More fire smoke than the last 24 hours"; }
+  else if (a < 0.8 * b) { k = "down"; text = "Less fire smoke than the last 24 hours"; }
+  const peak = next.indexOf(Math.max(...next));
+  return { k, text, now, peakAt: k === "none" ? null : d.times[now + peak] };
+}
+function spark(d, now) {
+  const W = 340, H = 54, a = d.pm25, n = a.length, top = Math.max(0.001, ...d.high) * 1.05;
+  const x = (i) => (i / (n - 1)) * W, y = (v) => H - 2 - (v / top) * (H - 6);
+  const line = a.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Simulated fire smoke by hour, from one day before the run to three days ahead">
+    <path d="${line}L${W},${H}L0,${H}Z" fill="#3987e5" opacity=".18"/><path d="${line}" fill="none" stroke="#6da7ec" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+    <line x1="${x(now)}" x2="${x(now)}" y1="0" y2="${H}" stroke="#c3c2b7" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/></svg>
+    <div class="spark-x fine"><span>yesterday</span><span style="left:${(now / (n - 1)) * 100}%">now</span><span>+3 days</span></div>`;
+}
+const RELY = {
+  "useful": (c) => `In the 2024 and 2025 seasons, a simulated rise matched the measured rises in ${c} well enough to be useful. It is still a simulation.`,
+  "not reliable here": (c) => `In the 2024 and 2025 seasons this forecast did not reliably tell which days got worse in ${c}. Do not plan around it; go by the measured value above.`,
+};
+const ageText = (iso) => {
+  const h = (Date.now() - Date.parse(iso)) / 36e5;
+  return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : `${h.toFixed(h < 10 ? 1 : 0)} h ago`;
+};
+function cityCard(name) {
+  const d = S.city[name];
+  if (!d) return `<p class="fine">No data for ${esc(name)} in this run.</p>`;
+  const m = d.measured_now, b = m ? band(m.pm25) : null, t = smokeTrend(d);
+  const arrow = { up: "↗", down: "↘", same: "→", none: "·" }[t.k];
+  const rely = d.skill ? (RELY[d.skill.verdict] ?? (() => esc(d.skill.verdict)))(esc(name))
+    : "This forecast has not yet been checked against past seasons. Treat it as an experiment.";
+  return `<div class="hero" style="--band:${b ? b[2] : "#6b6a64"}">
+      <div class="fine">Latest measured in ${esc(name)} · all pollution sources${m && m.observed_at ? ` · ${ageText(m.observed_at)}` : ""}</div>
+      ${m ? `<div class="big"><b>${m.pm25}</b><span>µg/m³ PM2.5</span></div>
+        <div class="bandname"><i></i>${b[1]} range</div>
+        <p class="health">${b[3]}</p>
+        <p class="fine">Average of the latest readings from ${m.stations} ${m.reference ? "reference" : "low-cost"} station${m.stations === 1 ? "" : "s"} (${esc(m.note)}). The range names and health wording are India's <a href="${NAQI_SRC}" target="_blank" rel="noopener">National Air Quality Index</a> ranges for a 24-hour PM2.5 average, so this is a guide and not the official index.</p>`
+      : `<div class="big"><b>–</b><span>no recent station reading</span></div>`}
+    </div>
+    ${airCard(name)}
+    <div class="card">
+      <h2>Fire smoke, next 24 hours</h2>
+      <div class="trend ${t.k}"><span aria-hidden="true">${arrow}</span>${t.text}</div>
+      ${t.peakAt ? `<p>Fire smoke is simulated to be highest around <b>${istHour(t.peakAt)}</b> (India time).</p>` : ""}
+      ${spark(d, t.now)}
+      <p><span class="badge">${esc(d.label)}</span> ${skillBadge(d.skill)}</p>
+      <p class="fine">${rely} Fire smoke is only one part of the pollution: traffic, industry, dust and still air are not in this model.</p>
+      <div class="row-btn"><button data-go="detail">Full outlook and chart</button><button data-go="ledger">Where the smoke comes from</button></div>
+    </div>`;
+}
+// Stage 6b: which parts of the city are worst now, from measured station readings only.
+function airRow(s) {
+  return `<li class="click" data-lon="${s.lon}" data-lat="${s.lat}" style="--band:${s.band.colour}">
+    <i aria-hidden="true"></i><span class="nm">${esc(s.name)}</span><b>${s.pm25}</b>
+    <span class="fine">${esc(s.band.name)} · ${ageText(s.observed_at)} · ${esc(s.provider ?? s.source)}</span></li>`;
+}
+function airCard(name) {
+  const a = S.air[name];
+  if (!a) return "";
+  const c = a.coverage, top = a.reference[0] ?? a.low_cost[0], lang = S.lang === "hi" ? "hi" : "en";
+  const N = 6;
+  return `<div class="card air">
+    <h2>Worst areas now</h2>
+    ${top ? `<p>Highest: <b>${esc(top.name)}</b>, ${top.pm25} µg/m³ (${esc(top.band.name)}).</p>
+      <p class="guide" lang="${lang}">${esc(top.band[lang])} <button class="link" data-lang>${lang === "hi" ? "English" : "हिंदी"}</button></p>` : "<p>No station near this city has reported in the last 6 hours.</p>"}
+    ${a.reference.length ? `<h3 class="fine">Reference monitors, worst first</h3><ol class="air-list">${a.reference.slice(0, N).map(airRow).join("")}</ol>
+      ${a.reference.length > N ? `<details><summary class="fine">All ${a.reference.length} monitors</summary><ol class="air-list" start="${N + 1}">${a.reference.slice(N).map(airRow).join("")}</ol></details>` : ""}` : ""}
+    ${a.low_cost.length ? `<details><summary class="fine">${a.low_cost.length} low-cost sensor${a.low_cost.length === 1 ? "" : "s"} (less accurate)</summary><ol class="air-list">${a.low_cost.map(airRow).join("")}</ol></details>` : ""}
+    <p class="fine">${a.stale.length ? `${a.stale.length} station${a.stale.length === 1 ? "" : "s"} with no recent reading not shown. ` : ""}${c.thin.length ? `Coverage is thin here: ${esc(c.thin.join("; "))}. ` : ""}Within ${c.radius_km} km of the city centre. ${esc(a.note)} Source: ${esc(a.source)}. Bands: <a href="${a.naqi_source}" target="_blank" rel="noopener">National Air Quality Index</a>. General guidance, not medical advice.</p>
+  </div>`;
+}
+function renderMyCity() {
+  const names = S.meta.receptors.map((r) => r.name), el = $("tab-city");
+  el.innerHTML = `<div class="chips" role="group" aria-label="Choose a city">${names.map((n) => `<button data-city="${esc(n)}" aria-pressed="${n === S.myCity}">${esc(n)}</button>`).join("")}</div>
+    <div class="swap">${cityCard(S.myCity)}</div>`;
+  for (const b of el.querySelectorAll("[data-city]")) b.onclick = () => pickCity(b.dataset.city, true);
+  for (const b of el.querySelectorAll("[data-go]")) b.onclick = () => (b.dataset.go === "detail" ? showCity(S.myCity) : tab("ledger"));
+  for (const li of el.querySelectorAll(".air-list li")) li.onclick = () => map && map.flyTo({ center: [+li.dataset.lon, +li.dataset.lat], zoom: Math.max(map.getZoom(), 10), duration: CALM ? 0 : 1200 });
+  for (const b of el.querySelectorAll("[data-lang]")) b.onclick = () => { S.lang = S.lang === "hi" ? "en" : "hi"; renderMyCity(); };
+}
+function pickCity(name, fly) {
+  S.myCity = name;
+  try { localStorage.setItem("city", name); } catch { /* private mode */ }
+  renderMyCity();
+  const r = S.meta.receptors.find((x) => x.name === name);
+  if (fly && r && map) map.flyTo({ center: [r.lon, r.lat], zoom: Math.max(map.getZoom(), 6.2), duration: CALM ? 0 : 1400 });
+}
+async function loadMyCity() {
+  const names = S.meta.receptors.map((r) => r.name);
+  let saved = null;
+  try { saved = localStorage.getItem("city"); } catch { /* private mode */ }
+  S.myCity = names.includes(saved) ? saved : names[0];
+  await Promise.all([
+    ...names.map((n) => json(`receptor/${S.meta.run_id}/${n}`).then((d) => { S.city[n] = d; }).catch(() => {})),
+    ...names.map((n) => json(`city-air/${n}`).then((d) => { S.air[n] = d; }).catch(() => {})),
+  ]);
+  renderMyCity();
+}
 
 async function loadTargeting(cropOnly = false) {
   const t = await json(`targeting/${S.meta.run_id}${cropOnly ? "?crop_only=true" : ""}`);
@@ -381,11 +519,11 @@ async function start() {
   $("runinfo").textContent = `Run ${m.run_id}, weather ${m.gfs_init.slice(0, 13)}Z, ${m.members.length} forecast runs, ${m.n_events} fires in ${m.n_clusters} clusters. ${m.unofficial}`;
   const inv = (b) => Math.expm1((b / 255) * Math.log1p(m.field.max));
   $("legend").innerHTML = `<div class="bar ramp-blue"></div><div class="row"><span>${inv(20).toFixed(1)}</span><span>${inv(128).toFixed(0)}</span><span>${inv(255).toFixed(0)} µg/m³ fire smoke</span></div>
-    <div class="bar ramp-orange"></div><div class="row"><span>0</span><span>150</span><span>300+ µg/m³ measured</span></div>
-    <div class="fine">Hollow grey ring = no recent reading. White ring = reference monitor.</div>`;
+    <div class="bar ramp-orange"></div><div class="row"><span>Good</span><span>Poor</span><span>Severe</span></div>
+    <div class="fine">Measured PM2.5 by India's air quality bands (30, 60, 90, 120, 250 µg/m³). Hollow grey ring = no recent reading. White ring = reference monitor.</div>`;
 
   map = new maplibregl.Map({
-    container: "map", center: [75.3, 30.2], zoom: 5.2, minZoom: 2, maxZoom: 10, attributionControl: false,
+    container: "map", center: CALM ? [76.5, 29.6] : [62, 18], zoom: CALM ? 5.2 : 1.7, minZoom: 1.5, maxZoom: 10, maxPitch: 70, attributionControl: false,
     style: {
       version: 8, projection: { type: "globe" }, glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
       sources: { b: { type: "geojson", data: "/api/boundaries" } },
@@ -408,15 +546,42 @@ async function start() {
   ctxPbl = makeCanvas("pbl", w.nx, w.ny, [w.west, w.south, w.east, w.north]);
   ctxFoot = makeCanvas("foot", g.nx, g.ny, [g.west, g.south, g.east, g.north]);
   ctxField = makeCanvas("field", g.nx, g.ny, [g.west, g.south, g.east, g.north]);
-  map.addSource("cities", { type: "geojson", data: { type: "FeatureCollection", features: m.receptors.map((r) => ({ type: "Feature", geometry: { type: "Point", coordinates: [r.lon, r.lat] }, properties: { name: r.name + (r.low_confidence || (r.skill && r.skill.verdict !== "useful") ? " ⚠" : "") + (r.skill ? `\n${r.skill.verdict === "useful" ? "useful in hindcasts" : "not reliable here"}` : "") } })) } });
-  map.addLayer({ id: "city-name", type: "symbol", source: "cities", layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 13, "text-offset": [0, 1.2], "text-anchor": "top", "text-allow-overlap": true }, paint: { "text-color": "#f0efec", "text-halo-color": "#111110", "text-halo-width": 1.4 } });
+
+  // City names as HTML labels on the map: always above smoke and stations, crisp, clickable,
+  // and they work on the globe (2D) and the tilted flat map (3D) alike.
+  for (const r of m.receptors) {
+    const el = document.createElement("button");
+    el.className = "city-label";
+    const weak = r.low_confidence || (r.skill && r.skill.verdict !== "useful");
+    el.innerHTML = `${esc(r.name)}${weak ? '<small>not reliable here</small>' : ""}`;
+    el.title = `${r.name}: click for the outlook`;
+    el.onclick = (e) => { e.stopPropagation(); showCity(r.name); };
+    new maplibregl.Marker({ element: el, anchor: "top", offset: [0, 13] }).setLngLat([r.lon, r.lat]).addTo(map);
+  }
+
+  // 3D: dim everything outside the simulated area and outline it, so empty map reads as "not modelled".
+  const box = [[g.west, g.south], [g.east, g.south], [g.east, g.north], [g.west, g.north], [g.west, g.south]];
+  map.addSource("domain", { type: "geojson", data: { type: "FeatureCollection", features: [
+    { type: "Feature", properties: { k: "outside" }, geometry: { type: "Polygon", coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], [...box].reverse()] } },
+    { type: "Feature", properties: { k: "edge" }, geometry: { type: "LineString", coordinates: box } }] } });
+  map.addLayer({ id: "outside", type: "fill", source: "domain", filter: ["==", ["get", "k"], "outside"], layout: { visibility: "none" }, paint: { "fill-color": "#111110", "fill-opacity": 0.6 } });
+  map.addLayer({ id: "edge", type: "line", source: "domain", filter: ["==", ["get", "k"], "edge"], layout: { visibility: "none" }, paint: { "line-color": "#8f8e86", "line-width": 1, "line-dasharray": [3, 3] } });
 
   overlay = new deck.MapboxOverlay({ interleaved: false, layers: [] });
   map.addControl(overlay);
 
   // Data: small things first, then the big arrays.
   [S.fires, S.stations, S.hot] = await Promise.all([json(`fires/${m.run_id}`), json("stations"), json(`hotspots/${m.run_id}`).catch(() => null)]);
-  clock(); redraw(); loadTargeting(); loadLedger();
+  clock(); redraw(); loadMyCity(); loadTargeting(); loadLedger();
+  // Day marks under the time slider (midnight, India time) and the run time.
+  const T = m.times.length, at = (i) => `${(i / (T - 1)) * 100}%`;
+  const istH = (t) => new Date(Date.parse(t) + 19800e3).getUTCHours();
+  const nowAt = (S.frame / (T - 1)) * 100;
+  $("ticks").innerHTML = m.times.map((t, i) => [t, i]).filter(([t, i]) => istH(t) === 0 && Math.abs((i / (T - 1)) * 100 - nowAt) > 4)
+    .map(([t, i]) => `<span style="left:${at(i)}">${new Date(t).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", weekday: "short" })}</span>`).join("")
+    + `<span class="now" style="left:${at(S.frame)}">now</span>`;
+  $("veil").classList.add("gone");
+  if (!CALM) map.flyTo({ center: [76.5, 29.6], zoom: 5.2, duration: 2600, essential: true });
   bin(`field/${m.run_id}/pm25.bin`).then((b) => { S.field = new Uint8Array(b); drawRasters(true); redraw(); });
   bin(`tracks/${m.run_id}.bin`).then((b) => { S.tracks = b; redraw(); });
 
@@ -434,6 +599,43 @@ async function start() {
       drawRasters(true); lastTick = performance.now(); requestAnimationFrame(render);
     };
   }
+  $("speed").onclick = () => { S.speed = S.speed >= 4 ? 1 : S.speed * 2; $("speed").textContent = `${S.speed}×`; };
+  // 3D: a flat (Mercator) map tilted over the simulated area, horizon fading into the background,
+  // instead of a tilted globe whose dark edge and empty sky fill half the screen.
+  const SKY_3D = { "sky-color": "#111110", "horizon-color": "#1c1c1a", "fog-color": "#111110",
+    "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.9, "fog-ground-blend": 0.75, "atmosphere-blend": 0 };
+  let before2d = null;
+  $("btn-3d").onclick = () => {
+    S.three = !S.three;
+    $("btn-3d").setAttribute("aria-pressed", S.three);
+    document.body.classList.toggle("three", S.three);
+    for (const id of ["outside", "edge"]) map.setLayoutProperty(id, "visibility", S.three ? "visible" : "none");
+    map.setLayoutProperty("region-name", "visibility", S.three ? "none" : "visible"); // fewer labels when tilted
+    const dur = CALM ? 0 : 1400;
+    if (S.three) {
+      before2d = { center: map.getCenter(), zoom: map.getZoom() };
+      map.setProjection({ type: "mercator" });
+      map.setSky(SKY_3D);
+      const vis = (id) => { const e = $(id); return e && e.offsetParent && getComputedStyle(e).display !== "none" ? e.getBoundingClientRect() : null; };
+      const L = vis("layers"), R = vis("side"), B = vis("timebar");
+      map.fitBounds([[g.west, g.south], [g.east, g.north]], { pitch: 55, bearing: -12, duration: dur,
+        padding: { top: 40, bottom: B ? innerHeight - B.top + 10 : 40,
+                   left: L && L.right < innerWidth / 2 ? L.right + 8 : 16, right: R && R.left > innerWidth / 2 ? innerWidth - R.left + 8 : 16 } });
+    } else {
+      map.setProjection({ type: "globe" });
+      map.setSky({ "atmosphere-blend": 0 });
+      map.easeTo({ ...(before2d || {}), pitch: 0, bearing: 0, duration: dur });
+    }
+    redraw();
+  };
+  addEventListener("keydown", (e) => {
+    if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) && e.target.id !== "slider") return;
+    if (e.key === " ") { e.preventDefault(); $("play").click(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      if (e.target.id === "slider") return; // the slider handles its own arrows
+      S.frame = Math.max(0, Math.min(S.meta.times.length - 1, Math.round(S.frame) + (e.key === "ArrowRight" ? 1 : -1))); clock(); redraw();
+    }
+  });
   $("wind-level").onchange = async (e) => { S.windLevel = e.target.value; if (S.show.wind) await loadWind(); };
   for (const b of document.querySelectorAll("[role=tab]")) b.onclick = () => tab(b.dataset.tab);
   $("btn-layers").onclick = () => { $("layers").classList.toggle("open"); $("side").classList.remove("open"); };
@@ -446,5 +648,5 @@ async function loadWind() {
   if (!S.wind[S.windLevel]) S.wind[S.windLevel] = await bin(`wind/${S.windLevel}.bin`);
 }
 
-start().catch((e) => { $("label").textContent = `Could not load: ${e.message}`; console.error(e); });
+start().catch((e) => { $("label").textContent = `Could not load: ${e.message}`; $("veil-text").textContent = `Could not load: ${e.message}`; $("veil").classList.add("failed"); console.error(e); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
