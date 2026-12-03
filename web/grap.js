@@ -22,6 +22,15 @@ const css = `
 #grap-card .fine { color: var(--muted, #999); font-size: 12px; margin: 6px 0 0; }
 #grap-card a { color: var(--in, #3987e5); }
 #grap-card .stale { color: var(--warning, #fab219); }
+#grap-ask { display: flex; gap: 6px; margin-top: 10px; }
+#grap-ask input { flex: 1; min-width: 0; font: inherit; padding: 5px 8px; border-radius: 8px;
+  background: #1b1b1a; color: inherit; border: 1px solid var(--line, #444); }
+#grap-ask button { font: inherit; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  background: #2e2e2b; color: inherit; border: 1px solid var(--line, #444); }
+#grap-answers ol { padding-left: 18px; margin: 6px 0; }
+#grap-answers li { margin: 6px 0; }
+#grap-answers mark { background: #6a5a1e; color: inherit; border-radius: 2px; }
+#grap-answers .gap { color: var(--warning, #fab219); }
 `;
 
 const pct = (p) => (p == null ? "–" : `${Math.round(p * 100)}%`);
@@ -60,6 +69,41 @@ function render(o) {
     <p class="fine">${esc(o.label)} Issued ${ist(o.issued_at)}. Full track record: docs/grap_ahead.md.</p>`;
 }
 
+const pdf = (i) => (i.url ? ` <a href="${esc(i.url)}#page=${i.page || 1}" target="_blank" rel="noopener">PDF p. ${i.page || 1}</a>` : "");
+const mark = (s) => esc(s).replace(/\[\[/g, "<mark>").replace(/\]\]/g, "</mark>");
+function answer(r) {
+  const li = r.items.map((i) => {
+    if (i.kind === "stage_now") return `<li>In force now in Delhi-NCR: <b>Stage ${ROMAN[i.stage] ?? "–"}</b>, since ${esc(i.since)}.${pdf(i)}</li>`;
+    if (i.kind === "air") return `<li>${esc(i.city)}: ${i.worst ? `highest measured now ${i.worst.pm25} µg/m³ at ${esc(i.worst.name)} (${esc(i.worst.band.name)}), ${i.fresh} stations reporting` : "no recent station reading"}. See My city for the full list. Source: ${esc(i.source)}.</li>`;
+    if (i.kind === "rule") return `<li><b>Stage ${ROMAN[i.stage]}</b> (${esc(i.for)}): ${esc(i.text)}<br><span class="fine">“${esc(i.quote)}” — GRAP schedule ${esc(i.date)}${pdf(i)}</span></li>`;
+    return `<li><span class="fine">${esc(i.title)} (${esc(i.date)})${pdf(i)}</span><br>…${mark(i.snippet)}…</li>`;
+  }).join("");
+  return `${r.gap ? `<p class="gap">⚠ ${esc(r.gap)}</p>` : ""}${r.note ? `<p class="fine">${esc(r.note)}</p>` : ""}
+    ${li ? `<ol>${li}</ol>` : `<p>${esc(r.empty)}</p>`}<p class="fine">${esc(r.label)}</p>`;
+}
+function askBox(card) {
+  const f = document.createElement("form");
+  f.id = "grap-ask";
+  f.innerHTML = `<input name="q" maxlength="300" placeholder="Ask, e.g. Stage IV trucks" aria-label="Ask about GRAP rules"><button>Search</button>`;
+  const out = document.createElement("div");
+  out.id = "grap-answers";
+  out.setAttribute("aria-live", "polite");
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = f.q.value.trim();
+    if (!q) return;
+    out.innerHTML = `<p class="fine">Searching…</p>`;
+    try {
+      const r = await fetch("api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q }) });
+      if (!r.ok) throw new Error(r.status);
+      out.innerHTML = answer(await r.json());
+    } catch {
+      out.innerHTML = `<p class="fine">Search is not available right now.</p>`;
+    }
+  });
+  card.append(f, out);
+}
+
 async function init() {
   const top = document.getElementById("top");
   if (!top) return;
@@ -93,6 +137,7 @@ async function init() {
     const o = await r.json();
     btn.textContent = `GRAP: Stage ${ROMAN[o.current?.stage] ?? "–"}${o.stale ? " ⚠" : ""}`;
     card.innerHTML = render(o);
+    askBox(card);
   } catch {
     btn.textContent = "GRAP: no outlook";
     card.innerHTML = "<p>No GRAP outlook yet. Run <code>uv run python -m model.grap_ahead</code>.</p>";

@@ -666,6 +666,19 @@ def brief():
                     "number is checked against them. Unofficial."}  # fmt: skip
 
 
+@app.post("/api/ask")
+def ask(body: dict):
+    """Question -> cited items, by search only (no LLM). POST so the question never appears in
+    access logs; it is not stored."""
+    from agent import qa
+
+    q = str(body.get("q") or "")
+    if not q.strip():
+        raise HTTPException(400, "empty question")
+    with db.connect() as conn:
+        return qa.ask(conn, q)
+
+
 @app.get("/api/city-air/{name}")
 def city_air(name: str):
     """In-city hot spots (Stage 6b): stations near the city ranked worst-first, measured only."""

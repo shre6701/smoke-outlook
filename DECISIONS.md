@@ -186,3 +186,5 @@ One line each: what — why — alternative.
 - Uncertain fields are dropped to the review CSV rather than kept (an AQI equal to a stage bound is not shown) — alternative: keep them flagged, as Stage 4 did; costs two real 401 readings on the test set.
 - Daily brief: the LLM only words numbers we computed; a deterministic checker rejects any number not in the facts, with a fixed template as fallback — alternative: template only (safe but stiff), or free LLM text (unverifiable).
 - Brief uses the same measured value as the city card (median of readings in the city box, last 6 h) so the two never disagree.
+- In-app Q&A is search-only (no LLM): user questions are user data and never go to the trial endpoint — alternative: a paid production provider (needs approval, Stage 8) or fixed question buttons.
+- Questions are sent by POST so they never appear in access logs, and are not stored.

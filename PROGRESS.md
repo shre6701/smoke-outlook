@@ -367,7 +367,12 @@ Station coverage, 2026-12-02 23:55 UTC (fresh = reading within 6 h)
 - First real brief (3 Dec): passed on the LLM draft; earlier drafts were caught leaving out the stage and units.
 - Thin: advice wording is not checked against the band guidance (only numbers are); Hindi not checked by a native speaker; brief is not scheduled (run by hand until Stage 7).
 
-**Still to do:** cited in-app Q&A; claim checker with approval; in-app profile (minimal data); web push alerts EN/HI on a real phone.
+**Step 3 done: in-app questions by search only (no LLM)** (`agent/qa.py`, `POST /api/ask`, box in the GRAP card)
+- Understands stage (I–IV / 1–4), who it is for (construction, vehicles, schools, industry, dust), "now", city + air. Answers: stage in force with order PDF; machine-read schedule rules (verified quotes, current schedule, stages up to the one asked) with PDF + page; full-text search of order and schedule pages; measured air in a city.
+- Question sent by POST, not logged or stored. If no rule matches the stage asked, it says so in plain words ("does NOT mean it is allowed") and shows the schedule pages.
+- Thin: keyword search, English only; the Sep 2026 schedule has no machine-read Stage III construction rules (extraction gap), so that answer leans on page search; schedule tables still not hand-checked.
+
+**Still to do:** claim checker with approval (search-only, same rule); in-app profile (minimal data); web push alerts EN/HI on a real phone.
 
 ## Later
 - GRAP Ahead: bias-correct CAMS against stations before the AQI threshold (a new baseline, register before testing).
