@@ -184,3 +184,5 @@ One line each: what — why — alternative.
 - City radius 35 km for Delhi (NCR core towns), 20 km elsewhere — alternative: city boundary polygons (not in the data yet).
 - LangGraph reader keeps the Stage 4 prompt unchanged so the comparison measures only the check-and-fix loop — alternative: a new prompt (would mix two changes).
 - Uncertain fields are dropped to the review CSV rather than kept (an AQI equal to a stage bound is not shown) — alternative: keep them flagged, as Stage 4 did; costs two real 401 readings on the test set.
+- Daily brief: the LLM only words numbers we computed; a deterministic checker rejects any number not in the facts, with a fixed template as fallback — alternative: template only (safe but stiff), or free LLM text (unverifiable).
+- Brief uses the same measured value as the city card (median of readings in the city box, last 6 h) so the two never disagree.

@@ -650,6 +650,22 @@ def grap_ahead():
             "label": "Unofficial. CAQM's Sub-Committee decides GRAP stages."}  # fmt: skip
 
 
+@app.get("/api/brief")
+def brief():
+    """Latest daily brief (Stage 6): written only from computed numbers, every number checked."""
+    with db.connect() as conn:
+        try:
+            r = conn.execute("SELECT issued_at, en, hi, method FROM daily_brief"
+                             " ORDER BY issued_at DESC LIMIT 1").fetchone()  # fmt: skip
+        except Exception:  # table not made yet
+            r = None
+    if r is None:
+        raise HTTPException(404, "No brief yet: run uv run python -m agent.brief")
+    return {"issued_at": iso(r[0]), "en": r[1], "hi": r[2], "method": r[3],
+            "note": "Written by a language model only from the numbers on this map; every "
+                    "number is checked against them. Unofficial."}  # fmt: skip
+
+
 @app.get("/api/city-air/{name}")
 def city_air(name: str):
     """In-city hot spots (Stage 6b): stations near the city ranked worst-first, measured only."""

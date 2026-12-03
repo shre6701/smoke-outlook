@@ -366,6 +366,8 @@ function airCard(name) {
 function renderMyCity() {
   const names = S.meta.receptors.map((r) => r.name), el = $("tab-city");
   el.innerHTML = `<div class="chips" role="group" aria-label="Choose a city">${names.map((n) => `<button data-city="${esc(n)}" aria-pressed="${n === S.myCity}">${esc(n)}</button>`).join("")}</div>
+    ${S.brief ? `<div class="card brief"><h2>Today's brief</h2><p lang="${S.lang === "hi" ? "hi" : "en"}">${esc(S.lang === "hi" ? S.brief.hi : S.brief.en)}</p>
+      <p class="fine">${ageText(S.brief.issued_at)}. ${esc(S.brief.method === "llm" ? S.brief.note : "Fixed wording from the same numbers. Unofficial.")} <button class="link" data-lang>${S.lang === "hi" ? "English" : "हिंदी"}</button></p></div>` : ""}
     <div class="swap">${cityCard(S.myCity)}</div>`;
   for (const b of el.querySelectorAll("[data-city]")) b.onclick = () => pickCity(b.dataset.city, true);
   for (const b of el.querySelectorAll("[data-go]")) b.onclick = () => (b.dataset.go === "detail" ? showCity(S.myCity) : tab("ledger"));
@@ -387,6 +389,7 @@ async function loadMyCity() {
   await Promise.all([
     ...names.map((n) => json(`receptor/${S.meta.run_id}/${n}`).then((d) => { S.city[n] = d; }).catch(() => {})),
     ...names.map((n) => json(`city-air/${n}`).then((d) => { S.air[n] = d; }).catch(() => {})),
+    json("brief").then((d) => { S.brief = d; }).catch(() => {}),
   ]);
   renderMyCity();
 }

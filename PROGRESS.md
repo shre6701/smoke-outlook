@@ -362,7 +362,12 @@ Station coverage, 2026-12-02 23:55 UTC (fresh = reading within 6 h)
 - `agent/eval/comparison.md` (same 20 hand-checked orders, same prompt and model): stage + action 18/20 -> 19/20, AQI 11/16 -> 13/16, left for review 11 -> 3, LLM calls 20 -> 32.
 - Thin: the checker rules were written after seeing scratch errors on these 20 (favours LangGraph). It now drops real readings of exactly 401 (a stage bound). Order 5556 (garbled text) still missed by both.
 
-**Still to do:** cited in-app Q&A; daily brief from computed numbers; claim checker with approval; in-app profile (minimal data); web push alerts EN/HI on a real phone.
+**Step 2 done: daily brief** (`uv run python -m agent.brief`, `/api/brief`, card on My city, EN/HI)
+- LangGraph: facts (stations, GRAP stage and outlook, smoke trend with skill verdict, freshness) -> draft -> check -> fix (≤2) -> fixed template if still failing. Checker: every number must be in the facts; must name the GRAP stage, say "unofficial", "simulated", and which data is stale; no blame words.
+- First real brief (3 Dec): passed on the LLM draft; earlier drafts were caught leaving out the stage and units.
+- Thin: advice wording is not checked against the band guidance (only numbers are); Hindi not checked by a native speaker; brief is not scheduled (run by hand until Stage 7).
+
+**Still to do:** cited in-app Q&A; claim checker with approval; in-app profile (minimal data); web push alerts EN/HI on a real phone.
 
 ## Later
 - GRAP Ahead: bias-correct CAMS against stations before the AQI threshold (a new baseline, register before testing).
