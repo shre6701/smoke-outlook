@@ -182,3 +182,5 @@ One line each: what — why — alternative.
 - In-city hot spots use measured stations only, ranked per station with no interpolation; a station speaks for 5 km — alternative: kriging a surface, rejected (too few stations outside Delhi, would invent values).
 - Reference monitors and low-cost sensors are ranked in separate lists so a faulty low-cost sensor cannot top the "worst" list — alternative: one list with a label only.
 - City radius 35 km for Delhi (NCR core towns), 20 km elsewhere — alternative: city boundary polygons (not in the data yet).
+- LangGraph reader keeps the Stage 4 prompt unchanged so the comparison measures only the check-and-fix loop — alternative: a new prompt (would mix two changes).
+- Uncertain fields are dropped to the review CSV rather than kept (an AQI equal to a stage bound is not shown) — alternative: keep them flagged, as Stage 4 did; costs two real 401 readings on the test set.

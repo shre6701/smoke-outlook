@@ -1,0 +1,21 @@
+doc_id,order_date,actions,aqi,source
+5530,2026-05-29,1revoke,123,hand-check: scratch output confirmed
+5538,2026-01-17,4invoke,400|428,hand-check note: order reports 400 at 4 PM and 428 at 8 PM
+5543,2025-12-13,3invoke,401,hand-check: scratch output confirmed
+5546,2025-11-19,,any,hand-check note: sports postponement; no stage change
+5549,2025-10-14,1invoke,211,hand-check: scratch output confirmed
+5556,2025-05-01,1revoke,any,hand-check note: revocation of Stage I (scratch missed it)
+5559,2025-03-24,1invoke,206,hand-check: scratch output confirmed
+5560,2025-03-15,1revoke,85,hand-check: scratch output confirmed
+5568,2025-01-15,3invoke;4invoke,393,hand-check: scratch output confirmed
+5575,2024-12-16,4invoke,401,hand-check: scratch output confirmed
+5590,2024-02-19,2revoke,null,hand-check note: 301 not in order ("below 300")
+5591,2024-01-18,3revoke,316,hand-check: scratch output confirmed
+5599,2023-10-21,2invoke,null,hand-check note: 301 is the forecast range bound
+5604,2023-01-15,3revoke,213,hand-check: scratch output confirmed
+5607,2022-12-31,3invoke,any,hand-check note: revised Stage III order (scratch missed it)
+5610,2022-12-04,3invoke,407,hand-check: scratch output confirmed
+5611,2022-12-04,,any,hand-check note: corrigendum; no stage change
+5615,2022-11-03,4invoke,null,hand-check note: 450 is the stage threshold
+5618,2022-10-05,1invoke,null,hand-check note: 201 is the category bound
+25831,2026-11-02,2invoke,324,hand-check: scratch output confirmed

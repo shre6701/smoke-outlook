@@ -356,6 +356,14 @@ Station coverage, 2026-12-02 23:55 UTC (fresh = reading within 6 h)
 
 **Next:** Stage 6 (LangGraph agent, alerts), or Stage 7 (automatic refresh) when v3 starts.
 
+## Stage 6 — LangGraph agent, alerts (started 2026-12-03) — IN PROGRESS
+**Step 1 done: LangGraph order reader + comparison**
+- `agent/graph.py` (LangGraph + ChatNVIDIA): read -> check (quotes on page, AQI not a stage bound, title vs actions) -> fix (≤2 rounds) -> human approval (interrupt) -> store. `uv run python -m agent.graph --new` reads new CAQM orders and asks before storing each.
+- `agent/eval/comparison.md` (same 20 hand-checked orders, same prompt and model): stage + action 18/20 -> 19/20, AQI 11/16 -> 13/16, left for review 11 -> 3, LLM calls 20 -> 32.
+- Thin: the checker rules were written after seeing scratch errors on these 20 (favours LangGraph). It now drops real readings of exactly 401 (a stage bound). Order 5556 (garbled text) still missed by both.
+
+**Still to do:** cited in-app Q&A; daily brief from computed numbers; claim checker with approval; in-app profile (minimal data); web push alerts EN/HI on a real phone.
+
 ## Later
 - GRAP Ahead: bias-correct CAMS against stations before the AQI threshold (a new baseline, register before testing).
 - Land-cover mask so non-crop fires (desert, forest) are labelled and get their own emission factors.
