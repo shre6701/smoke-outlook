@@ -1,6 +1,6 @@
 // Offline support: the app shell and libraries are cached; data is fetched fresh when
 // possible and falls back to the last copy (the page shows how old the data is).
-const SHELL = "shell-v3";
+const SHELL = "shell-v4";
 const DATA = "data-v1";
 const FILES = [
   "./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon-192.png",
@@ -17,6 +17,23 @@ self.addEventListener("activate", (e) => {
       .then((keys) => Promise.all(keys.filter((k) => ![SHELL, DATA].includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
+});
+// GRAP alerts (Stage 6): show the push, open the GRAP card when tapped.
+self.addEventListener("push", (e) => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch { m = { body: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(m.title || "GRAP update (unofficial)", {
+    body: m.body || "", icon: "icon-192.png", badge: "icon-192.png",
+    tag: "grap", renotify: true, data: { url: m.url || "./#grap" },
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "./#grap", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+    const c = cs.find((x) => x.url.startsWith(self.registration.scope));
+    return c ? c.navigate(url).then((w) => (w || c).focus()) : self.clients.openWindow(url);
+  }));
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;

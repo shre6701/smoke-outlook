@@ -705,6 +705,90 @@ def city_air(name: str):
         return ca.city_air(conn, name)
 
 
+# ---------------------------------------------------------------- alerts (Stage 6)
+
+
+def _sub(body: dict) -> dict:
+    """Validate a push subscription + minimal profile (user type, language). Nothing else kept."""
+    from agent import alerts
+
+    s = body.get("subscription") or {}
+    keys = s.get("keys") or {}
+    ep, p256, auth = s.get("endpoint"), keys.get("p256dh"), keys.get("auth")
+    if not (isinstance(ep, str) and ep.startswith("https://") and len(ep) < 1000
+            and isinstance(p256, str) and isinstance(auth, str)
+            and len(p256) < 200 and len(auth) < 100):  # fmt: skip
+        raise HTTPException(400, "bad subscription")
+    user, lang = body.get("user_type"), body.get("lang")
+    if user not in alerts.USER_TYPES or lang not in alerts.LANGS:
+        raise HTTPException(400, "bad profile")
+    return {"endpoint": ep, "p256dh": p256, "auth": auth, "user_type": user, "lang": lang}
+
+
+@app.get("/api/push/key")
+def push_key():
+    from agent import alerts
+
+    k = alerts.vapid()
+    if k is None:
+        raise HTTPException(503, "Alerts are not set up on this server yet.")
+    return {"key": k["public"], "user_types": list(alerts.USER_TYPES), "langs": list(alerts.LANGS),
+            "keeps": "Only your browser's push address, your user type and language. "
+                     "No name, email, phone or location."}  # fmt: skip
+
+
+@app.post("/api/push/subscribe")
+def push_subscribe(body: dict):
+    """Save the subscription and send the stage in force now, so the user sees an alert at once.
+    POST so nothing appears in access logs."""
+    from agent import alerts
+
+    s, keys = _sub(body), alerts.vapid()
+    if keys is None:
+        raise HTTPException(503, "Alerts are not set up on this server yet.")
+    with db.connect() as conn:
+        alerts.setup(conn)
+        conn.execute(
+            "INSERT INTO push_sub (endpoint, p256dh, auth, user_type, lang)"
+            " VALUES (%(endpoint)s, %(p256dh)s, %(auth)s, %(user_type)s, %(lang)s)"
+            " ON CONFLICT (endpoint) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth,"
+            " user_type = EXCLUDED.user_type, lang = EXCLUDED.lang, last_key = NULL", s,
+        )  # fmt: skip
+        conn.commit()
+        code = alerts.send_one(conn, s["endpoint"], alerts.state(conn), keys)
+    return {"ok": True, "first_alert_sent": 200 <= code < 300}
+
+
+@app.post("/api/push/unsubscribe")
+def push_unsubscribe(body: dict):
+    """Delete the subscription and its profile."""
+    from agent import alerts
+
+    ep = str(body.get("endpoint") or "")
+    with db.connect() as conn:
+        alerts.setup(conn)
+        n = conn.execute("DELETE FROM push_sub WHERE endpoint = %s", (ep,)).rowcount
+        conn.commit()
+    return {"ok": True, "deleted": n}
+
+
+@app.get("/api/grap-rules")
+def grap_rules(user_type: str):
+    """Verified schedule rules for one user type, up to the stage in force now, each with PDF
+    and page (for the 'For you' list the alert opens)."""
+    from agent import alerts, qa
+
+    if user_type not in alerts.USER_TYPES:
+        raise HTTPException(400, "unknown user type")
+    with db.connect() as conn:
+        s = alerts.state(conn)
+        rules = qa.rules(conn, {"stage": s["stage"], "users": [user_type], "words": []}, limit=50)
+    return {"stage": s["stage"], "user_type": user_type, "rules": rules,
+            "empty": "No rule for you in the machine-read schedule up to this stage. That does "
+                     "NOT mean it is allowed: check the schedule PDF.",
+            "label": "Unofficial summary of the CAQM GRAP schedule; the PDF counts."}  # fmt: skip
+
+
 WEB = config.ROOT / "web"
 if (WEB / "index.html").exists():
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")

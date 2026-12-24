@@ -17,6 +17,7 @@ dependencies = [
     "pypdf>=7.2.0",
     "pyspark>=4.3.0",
     "python-dotenv>=1.0",
+    "pywebpush>=2.5.0",
     "rapidfuzz>=3.14.6",
     "rasterio>=1.5.2",
     "requests>=2.34.2",

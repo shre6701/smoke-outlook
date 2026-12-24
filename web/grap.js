@@ -30,7 +30,15 @@ const css = `
 #grap-answers ol { padding-left: 18px; margin: 6px 0; }
 #grap-answers li { margin: 6px 0; }
 #grap-answers mark { background: #6a5a1e; color: inherit; border-radius: 2px; }
-#grap-answers .gap { color: var(--warning, #fab219); }
+#grap-answers .gap, #grap-foryou .gap { color: var(--warning, #fab219); }
+#grap-alerts { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line, #444); }
+#grap-alerts label { display: block; margin: 4px 0; }
+#grap-alerts select, #grap-alerts button { font: inherit; padding: 4px 8px; border-radius: 8px;
+  background: #1b1b1a; color: inherit; border: 1px solid var(--line, #444); }
+#grap-alerts .row { display: flex; gap: 6px; margin-top: 6px; }
+#grap-alerts button { cursor: pointer; background: #2e2e2b; }
+#grap-foryou ol { padding-left: 18px; margin: 6px 0; }
+#grap-foryou li { margin: 6px 0; }
 `;
 
 const pct = (p) => (p == null ? "–" : `${Math.round(p * 100)}%`);
@@ -104,6 +112,83 @@ function askBox(card) {
   card.append(f, out);
 }
 
+// Alerts + minimal profile (Stage 6): user type and language only, kept in this browser and with
+// its push subscription on the server. No name, email, phone or location.
+const USERS = {
+  "citizens": "Resident / parent", "construction and demolition": "Construction",
+  "vehicles and transport": "Vehicles / fleets", "schools and offices": "Schools / offices",
+  "industry and power": "Industry", "roads and dust": "Roads / dust",
+};
+const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ } };
+const b64 = (s) => Uint8Array.from(atob((s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+async function forYou(box, user) {
+  box.innerHTML = `<p class="fine">Loading rules…</p>`;
+  try {
+    const r = await fetch(`api/grap-rules?user_type=${encodeURIComponent(user)}`);
+    if (!r.ok) throw new Error(r.status);
+    const o = await r.json();
+    const li = o.rules.map((i) => `<li><b>Stage ${ROMAN[i.stage]}</b>: ${esc(i.text)}<br><span class="fine">“${esc(i.quote)}” — GRAP schedule ${esc(i.date)}${pdf(i)}</span></li>`).join("");
+    box.innerHTML = `<h3>For you (${esc(USERS[user])}), up to Stage ${ROMAN[o.stage] ?? "–"}</h3>${li ? `<ol>${li}</ol>` : `<p class="gap">⚠ ${esc(o.empty)}</p>`}<p class="fine">${esc(o.label)}</p>`;
+  } catch {
+    box.innerHTML = `<p class="fine">Rules are not available right now.</p>`;
+  }
+}
+
+function alertsBox(card) {
+  const f = document.createElement("form");
+  f.id = "grap-alerts";
+  const user = load("grap_user") || "citizens";
+  const lang = load("grap_lang") || "en";
+  f.innerHTML = `<h3>Alerts when the GRAP stage changes</h3>
+    <label>I am <select name="user">${Object.entries(USERS).map(([k, v]) => `<option value="${esc(k)}"${k === user ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+    <label>Language <select name="lang"><option value="en"${lang === "en" ? " selected" : ""}>English</option><option value="hi"${lang === "hi" ? " selected" : ""}>हिन्दी</option></select></label>
+    <div class="row"><button name="on">Turn on alerts</button><button name="off" type="button">Turn off</button></div>
+    <p class="fine" id="grap-alert-msg" aria-live="polite">We keep only your browser's push address, user type and language. No name, email, phone or location. Alerts are unofficial.</p>`;
+  const rules = document.createElement("div");
+  rules.id = "grap-foryou";
+  const msg = () => f.querySelector("#grap-alert-msg");
+  const say = (t) => { msg().textContent = t; };
+  const show = () => forYou(rules, f.user.value);
+  f.user.addEventListener("change", () => { save("grap_user", f.user.value); show(); });
+  f.lang.addEventListener("change", () => save("grap_lang", f.lang.value));
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return say("This browser cannot get push alerts. On iPhone, first add the app to the Home Screen.");
+    try {
+      const k = await fetch("api/push/key");
+      if (!k.ok) return say((await k.json()).detail || "Alerts are not set up yet.");
+      if ((await Notification.requestPermission()) !== "granted") return say("Notifications are blocked for this site. Allow them in the browser settings.");
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription())
+        || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64((await k.json()).key) }));
+      const r = await fetch("api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subscription: sub.toJSON(), user_type: f.user.value, lang: f.lang.value }) });
+      if (!r.ok) throw new Error(r.status);
+      save("grap_user", f.user.value); save("grap_lang", f.lang.value);
+      say((await r.json()).first_alert_sent ? "Alerts on. We just sent the stage in force now." : "Alerts on, but the first alert could not be sent. Try again later.");
+    } catch {
+      say("Could not turn on alerts. Try again later.");
+    }
+  });
+  f.off.addEventListener("click", async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await fetch("api/push/unsubscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+        await sub.unsubscribe();
+      }
+      say("Alerts off. Your subscription and profile were deleted from the server.");
+    } catch {
+      say("Could not turn off alerts. Try again later.");
+    }
+  });
+  card.append(f, rules);
+  show();
+}
+
 async function init() {
   const top = document.getElementById("top");
   if (!top) return;
@@ -138,6 +223,8 @@ async function init() {
     btn.textContent = `GRAP: Stage ${ROMAN[o.current?.stage] ?? "–"}${o.stale ? " ⚠" : ""}`;
     card.innerHTML = render(o);
     askBox(card);
+    alertsBox(card);
+    if (location.hash === "#grap") show(true); // opened from an alert
   } catch {
     btn.textContent = "GRAP: no outlook";
     card.innerHTML = "<p>No GRAP outlook yet. Run <code>uv run python -m model.grap_ahead</code>.</p>";

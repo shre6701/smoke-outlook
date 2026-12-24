@@ -191,3 +191,7 @@ One line each: what — why — alternative.
 - Claim checker uses fixed rules against the ledger, no LLM; claims about the share of ALL pollution are always "can't tell" because fire-smoke amounts are not validated — alternative: rate them against the simulated amounts (would call true claims false).
 - Claim ratings are drafts until a person approves; re-rating with a different result clears the approval.
 - OAQ data only via API access granted by the OAQ team, not by scraping its gated site, because we respect each source's terms — alternative: pull from its session-signed URLs (breaks their access rules).
+- Alerts fire on a stage change in a CAQM order, not on the outlook, because the outlook ships "stage stays" and never warns ahead — alternative: alert when P(higher stage) crosses a threshold (would never fire).
+- Alert text is a fixed template (EN/HI), not LLM-written, so every number and page is exact — alternative: LLM draft + checker as in the brief (slower, can still drift).
+- Hindi alerts give the rule count and page, not the rule text, because no checked Hindi rule text exists — alternative: machine translation (unchecked).
+- Web Push with VAPID via pywebpush (free, open source), no third-party chat app — alternative: Firebase Cloud Messaging SDK (Google account, extra client code).

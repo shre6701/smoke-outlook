@@ -378,7 +378,14 @@ Station coverage, 2026-12-02 23:55 UTC (fresh = reading within 6 h)
 - Nothing is published until `uv run python -m agent.claims --approve ID`; a changed rating drops the approval.
 - Thin: claim wording for the CPCB bulletins comes from search snippets (PDF download was not possible here): check each PDF before approving. Pioneer date is approximate. "Adds to" read as ≥10% of fire smoke (our threshold). Hindcasts are country-level only, so claims about an Indian state can't be rated yet.
 
-**Still to do:** in-app profile (minimal data); web push alerts EN/HI on a real phone.
+**Step 5 code done: in-app profile + web push alerts, EN/HI** (`agent/alerts.py`, `/api/push/*`, `/api/grap-rules`, "Alerts" + "For you" in the GRAP card)
+- Profile = user type + language only, kept with the browser's push subscription; "Turn off" deletes both from the server. No name, email, phone or location; logs hold counts only (`alert_log`).
+- Trigger: the stage in force changes (approved CAQM orders). Each browser is told once per change; dead subscriptions (404/410) are deleted. Turning alerts on sends the stage in force at once.
+- Every alert (fixed wording, no LLM): stage + order PDF page, top schedule rule for that user type + page (or "no rule found; that does NOT mean it is allowed"), outlook probability + 1-day accuracy (87% of 122 days), outlook date and "out of date" if >2 days old, "unofficial". Tapping opens the GRAP card with the full cited rule list.
+- Works: 5 tests (`tests/test_alerts.py`); card checked at phone width; endpoints reject bad subscriptions.
+- Thin: GRAP Ahead ships "stage stays", so alerts never warn before CAQM orders (they say so). Hindi alerts give the rule count and page, not the rule text (no checked translation). The live outlook is from 2 Dec and new orders since 17 Nov have not been read: run `model.grap_ahead --refresh` and `agent.graph --new` before relying on it. Headless Chromium refuses push, so the real-phone test is still to do. `agent.alerts` is run by hand until Stage 7.
+
+**Still to do:** a real phone receives a push alert (needs an HTTPS address for the app and a real VAPID_SUBJECT contact).
 
 ## Later
 - OAQ (oaq.notf.in) low-cost networks Airnet (CSTEP) and Aurassure for more Indian sensors: no open API (session-gated) and CC BY-NC-SA 4.0; asked for API access, add only after written OK. Not on OpenAQ (Aurassure there is Africa only, checked 2026-12-24).
