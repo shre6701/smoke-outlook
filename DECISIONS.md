@@ -190,3 +190,4 @@ One line each: what — why — alternative.
 - Questions are sent by POST so they never appear in access logs, and are not stored.
 - Claim checker uses fixed rules against the ledger, no LLM; claims about the share of ALL pollution are always "can't tell" because fire-smoke amounts are not validated — alternative: rate them against the simulated amounts (would call true claims false).
 - Claim ratings are drafts until a person approves; re-rating with a different result clears the approval.
+- OAQ data only via API access granted by the OAQ team, not by scraping its gated site, because we respect each source's terms — alternative: pull from its session-signed URLs (breaks their access rules).

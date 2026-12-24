@@ -381,6 +381,7 @@ Station coverage, 2026-12-02 23:55 UTC (fresh = reading within 6 h)
 **Still to do:** in-app profile (minimal data); web push alerts EN/HI on a real phone.
 
 ## Later
+- OAQ (oaq.notf.in) low-cost networks Airnet (CSTEP) and Aurassure for more Indian sensors: no open API (session-gated) and CC BY-NC-SA 4.0; asked for API access, add only after written OK. Not on OpenAQ (Aurassure there is Africa only, checked 2026-12-24).
 - GRAP Ahead: bias-correct CAMS against stations before the AQI threshold (a new baseline, register before testing).
 - Land-cover mask so non-crop fires (desert, forest) are labelled and get their own emission factors.
 - Gridded population for a real "people reached".
