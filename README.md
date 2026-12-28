@@ -104,7 +104,7 @@ uv run python -m sim.run         # 72 h smoke forecast: grid + cluster-to-city c
 
 `uv run python -m sim.fire_forecast` prints the backtest behind the what-if for future fires.
 
-Output is simulated and not yet validated; absolute values are known to be too low (see `PROGRESS.md`).
+Output is simulated. The [validation](#validation-stage-3) found it is not reliable yet, and absolute values are known to be too low.
 
 For ingest, add `--every 60` to repeat hourly. Sources without a key (for example `DATAGOV_API_KEY`) are skipped, not failed.
 
