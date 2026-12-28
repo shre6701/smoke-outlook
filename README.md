@@ -1,7 +1,28 @@
-# Smoke & GRAP Outlook (South Asia)
+<div align="center">
 
-Simulates where smoke from real fires goes over 72 hours using real forecast weather.
-Outputs are simulated and unofficial. Spec: `docs/SPEC.md`. Status: `PROGRESS.md`.
+# Smoke & GRAP Outlook
+
+**Where smoke from real fires in South Asia may go over the next 72 hours, and an honest test of whether that helps.**
+
+![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostGIS](https://img.shields.io/badge/PostGIS-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+
+[Validation](#validation-stage-3) · [Quick start](#quick-start) · [Spec](docs/SPEC.md) · [Progress](PROGRESS.md)
+
+![Map on a laptop: fires, smoke particles, stations and the Delhi outlook panel](docs/img/map-desktop.png)
+
+</div>
+
+Simulates where smoke from real fires goes over 72 hours, using real forecast weather. Outputs are simulated and unofficial.
+
+| | |
+|---|---|
+| **Inputs** | GFS weather, NASA FIRMS fires, OpenAQ stations, CAMS |
+| **Test** | The 2024 and 2025 burning seasons replayed one day at a time, 122 runs, using only what was published before each run |
+| **Result** | **Weak.** It does not yet tell which days PM2.5 will rise in Delhi, Chandigarh, Amritsar or Lahore. The map says "not reliable here" for all four |
+| **The rule for "useful"** | Fixed before the results were seen |
 
 ## Quick start
 
@@ -18,8 +39,6 @@ uv run pytest
 ```bash
 uv run uvicorn api.main:app --port 8000    # then open http://localhost:8000
 ```
-
-![Map on a laptop: fires, smoke particles, stations and the Delhi outlook panel](docs/img/map-desktop.png)
 
 <img src="docs/img/map-phone.png" alt="Map on a phone" width="300">
 
